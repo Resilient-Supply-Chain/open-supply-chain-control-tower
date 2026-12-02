@@ -86,7 +86,7 @@ def broadcast_risk_alert_ses(
         f"1. Review inventory buffers for affected regions.\n"
         f"2. Contact suppliers in these counties.\n"
         f"3. Monitor real-time status on the dashboard.\n\n"
-        f"🔗 Access Live Control Tower: https://oact-sepia.vercel.app/\n\n"
+        f"🔗 Access Live Control Tower: https://oact-dashboard.vercel.app/\n\n"
         f"--\n"
         f"AI Control Tower | System Automated Alert"
     )
