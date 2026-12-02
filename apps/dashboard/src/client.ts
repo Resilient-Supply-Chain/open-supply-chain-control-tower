@@ -1,15 +1,43 @@
-/// <reference types="google.maps" />
+// Dashboard client. Leaflet is loaded as a global (`L`) from /vendor/leaflet.
+//
+// Everything shown comes from the files built by scripts/build-site.mjs:
+//   - outage likelihood per county-day from the OACT risk model,
+//   - the observed conditions that were the model's inputs (ERA5, USGS),
+// The recommended action is a fixed rule on the likelihood (see RULES).
 
-interface GeoCenter { lat: number; lon: number; impact_radius_km: number; }
-interface RiskSignal {
-    risk_score: number; location: string; primary_driver: string;
-    estimated_impact: string; recommendation: string; timestamp: string;
-    geo_center: GeoCenter;
+interface Observations {
+    ar_category: string | null; ivt_max: number | null;
+    rain_72h_pct: number | null; rain_72h_dry: boolean;
+    wind_gust_max: number | null; streamflow_pct: number | null; flood_stage: boolean;
+    ar_days_7d: number | null; wet_days_10d: number | null;
 }
+interface Hindsight { outage: boolean; customers: number | null; model_customers: number | null; }
+interface CountyDay {
+    county: string; date: string; risk_score: number; has_score: boolean; rank: number;
+    hazards: string[]; obs: Observations | null; hindsight: Hindsight;
+}
+interface HighwayRun { county: string | null; coords: [number, number][]; }
+interface Highway { id: string; name: string; type: string; counties: string[]; runs: HighwayRun[]; }
+interface DateList {
+    dates: string[]; default: string; counties: number;
+    thresholds: { high: number; moderate: number; wind_gust_mph: number; streamflow_pct: number; heavy_rain_pct: number; strong_ar: string };
+}
+type Level = 'high' | 'moderate' | 'low';
 
-function getRiskLevel(score: number): 'high' | 'moderate' | 'low' {
-    if (score > 0.8) return 'high';
-    if (score > 0.3) return 'moderate';
+// Base map: OpenStreetMap standard tiles. Free and keyless under the OSM tile
+// usage policy (https://operations.osmfoundation.org/policies/tiles/), which
+// requires the attribution below. index.html greys the tiles so the risk
+// colours stand out. For heavy traffic, point TILE_URL at a dedicated provider.
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+let HIGH = 0.8;
+let MODERATE = 0.3;
+let COUNTY_COUNT = 58;
+
+function getRiskLevel(score: number): Level {
+    if (score > HIGH) return 'high';
+    if (score > MODERATE) return 'moderate';
     return 'low';
 }
 function getRiskColor(level: string): string {
@@ -26,452 +54,431 @@ function getStrokeColor(level: string): string {
         default: return '#16a34a';
     }
 }
-function fmt(s: string): string { return s.replace(/_/g, ' '); }
+function textClass(level: Level): string {
+    return level === 'high' ? 'text-red' : level === 'moderate' ? 'text-yellow' : 'text-green';
+}
+function n(v: number | null, unit = ''): string { return v === null ? 'n/a' : `${v.toLocaleString('en-US')}${unit}`; }
 
-function buildRiskMap(risks: RiskSignal[]): Map<string, RiskSignal> {
-    const map = new Map<string, RiskSignal>();
-    risks.forEach(r => {
-        const name = r.location.replace(/_County$/, '').replace(/_/g, ' ');
-        map.set(name, r);
-    });
-    return map;
+// Dates in the data are calendar days ("2023-01-07"). Format in UTC so viewers
+// west of UTC do not see the previous day.
+function fmtDay(value: string): string {
+    if (!value) return 'N/A';
+    const d = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+    if (isNaN(d.getTime())) return 'N/A';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
-// Recommendations per risk level (power outage focused)
-const recommendations: Record<string, { action: string; narrative: string; primary: string; alt: string }> = {
+// Stable decision ID for a county/day/score, so the audit trail is reproducible.
+function decisionId(r: CountyDay): string {
+    const s = `${r.county}|${r.date}|${r.risk_score}`;
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return '#' + String(100000 + (h % 900000));
+}
+
+// ---------------- Decision rule ----------------
+
+const RULES: Record<Level, { action: string; label: string; text: (county: string) => string }> = {
     high: {
-        action: 'reroute',
-        primary: 'Grid: <span class="text-red">Critical Outage</span>',
-        alt: 'Backup: <span class="text-yellow">Limited</span>',
-        narrative: 'Activate backup generators. Reroute operations away from affected zones.'
+        action: 'reroute', label: 'REROUTE',
+        text: c => `Reroute freight away from ${c}; check backup power.`,
     },
     moderate: {
-        action: 'stage',
-        primary: 'Grid: <span class="text-yellow">Degraded</span>',
-        alt: 'Backup: <span class="text-green">Available</span>',
-        narrative: 'Pre-position crews. Prepare load-shedding if conditions escalate.'
+        action: 'stage', label: 'STAGE',
+        text: c => `Stage crews and backup power for ${c}; re-check before dispatch.`,
     },
     low: {
-        action: 'hold',
-        primary: 'Grid: <span class="text-green">Stable</span>',
-        alt: 'No backup needed',
-        narrative: 'Normal operations. Next assessment in 6 hours.'
-    }
+        action: 'hold', label: 'HOLD',
+        text: c => `Normal operations in ${c}.`,
+    },
 };
-
-// Evidence chain templates per risk level
-interface EvidenceCard { icon: string; title: string; body: string; source: string; cls?: string; }
-
-function getEvidenceCards(risk: RiskSignal, countyName: string): EvidenceCard[] {
-    const level = getRiskLevel(risk.risk_score);
-    const driver = fmt(risk.primary_driver);
-    const score = risk.risk_score;
-    const eventTime = risk.timestamp ? new Date(risk.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A';
-
-    if (level === 'high') {
-        return [
-            { icon: '⚡', title: 'OUTAGE DETECTION', body: `${countyName}: score ${score}. Driver: ${driver}. Critical threshold exceeded (>0.8).`, source: `(Grid Monitor, ${eventTime})` },
-            { icon: '📊', title: 'IMPACT ANALYSIS', body: `${risk.estimated_impact.replace(/_/g, ' ')}. Radius: ${risk.geo_center.impact_radius_km} km. Prolonged outage likely.`, source: `(Impact Model v2.1, ${eventTime})` },
-            { icon: '🔌', title: 'GRID STATUS', body: `${driver} on distribution feeders. Transmission stressed; cascading risk.`, source: `(Utility SCADA, ${eventTime})`, cls: 'warn' },
-            { icon: '🏭', title: 'SUPPLY CHAIN IMPACT', body: `Cold-chain & manufacturing at risk. Reroute loads; activate site backups.`, source: `(Supply Chain Analyzer, ${eventTime})`, cls: 'warn' },
-            { icon: '🧠', title: 'RECOMMENDATION', body: `${risk.recommendation || 'Dispatch crews to clear fallen trees; coordinate mutual aid.'}`, source: `(Decision Engine v2.1, ${eventTime})`, cls: 'decision' },
-        ];
-    } else if (level === 'moderate') {
-        return [
-            { icon: '⚠️', title: 'OUTAGE RISK ELEVATED', body: `${countyName}: score ${score}. Driver: ${driver}. Below critical threshold.`, source: `(Grid Monitor, ${eventTime})` },
-            { icon: '📊', title: 'IMPACT ANALYSIS', body: `${risk.estimated_impact.replace(/_/g, ' ')}. Radius: ${risk.geo_center.impact_radius_km} km. Partial outage possible <24h.`, source: `(Impact Model v2.1, ${eventTime})` },
-            { icon: '📡', title: 'GRID MONITORING', body: `${driver} developing. Vegetation & feeder stress indicators rising.`, source: `(Sensor Network, ${eventTime})` },
-            { icon: '🔋', title: 'BACKUP READINESS', body: `Verify backup power at critical sites. Pre-stage tree-trimming crews.`, source: `(Facility Manager, ${eventTime})` },
-            { icon: '🧠', title: 'RECOMMENDATION', body: `${risk.recommendation || 'Pre-position tree-trimming crews; increase line patrols.'}`, source: `(Decision Engine v2.1, ${eventTime})` },
-        ];
-    } else {
-        return [
-            { icon: '✅', title: 'GRID STABLE', body: `${countyName}: score ${score}. No storm-related drivers. Grid normal.`, source: `(Grid Monitor, ${eventTime})` },
-            { icon: '📊', title: 'IMPACT ANALYSIS', body: `${risk.estimated_impact.replace(/_/g, ' ')}. No disruption in ${risk.geo_center.impact_radius_km} km zone.`, source: `(Impact Model v2.1, ${eventTime})` },
-            { icon: '🔌', title: 'INFRASTRUCTURE STATUS', body: `Feeders & substations nominal; no alerts.`, source: `(Utility SCADA, ${eventTime})` },
-            { icon: '📦', title: 'SUPPLY CHAIN STATUS', body: `Facilities fully powered. No backup needed.`, source: `(Facility Manager, ${eventTime})` },
-            { icon: '🧠', title: 'RECOMMENDATION', body: `${risk.recommendation || 'Continue routine monitoring.'}`, source: `(Decision Engine v2.1, ${eventTime})` },
-        ];
-    }
+function ruleText(): string {
+    return `>${HIGH} reroute · ${MODERATE}–${HIGH} stage · ≤${MODERATE} hold`;
 }
 
-function updateEvidencePanel(risk: RiskSignal, countyName: string) {
-    const cards = getEvidenceCards(risk, countyName);
+function leadingHazard(r: CountyDay): string {
+    return r.hazards[0] || 'None above display thresholds';
+}
+// Rain is shown relative to the replay period, not in mm (see build-site.mjs).
+function rainText(o: Observations | null): string {
+    if (!o || o.rain_72h_pct === null) return 'n/a';
+    if (o.rain_72h_dry) return 'None';
+    return `${ordinal(o.rain_72h_pct)} pct`;
+}
+function ordinal(v: number): string {
+    const s = v % 100 >= 11 && v % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[v % 10] || 'th';
+    return `${v}${s}`;
+}
+
+// ---------------- Evidence chain ----------------
+
+interface EvidenceCard { icon: string; step: string; title: string; body: string; source: string; cls?: string; }
+
+function getEvidenceCards(r: CountyDay): EvidenceCard[] {
+    const level = getRiskLevel(r.risk_score);
+    const o = r.obs;
+    const day = fmtDay(r.date);
+    const cards: EvidenceCard[] = [];
+
+    if (o) {
+        cards.push({
+            icon: '🌧️', step: 'Detect', title: 'Atmospheric forcing',
+            body: `${o.ar_category ? `${o.ar_category} atmospheric river` : 'No atmospheric river'}; IVT ${n(o.ivt_max)} kg/m/s. ` +
+                (o.rain_72h_dry ? 'No rain in the last 72 h.' : `72-h rain at the ${rainText(o)} of Dec–Mar.`),
+            source: `ERA5 reanalysis, ${day}`,
+        });
+        cards.push({
+            icon: '🌊', step: 'Detect', title: 'Wind & water',
+            body: `Max gust ${n(o.wind_gust_max, ' mph')}. Streamflow at ${o.streamflow_pct === null ? 'n/a' : ordinal(o.streamflow_pct)} percentile` +
+                `${o.flood_stage ? '; a river gauge is above flood stage' : ''}. ` +
+                `${n(o.ar_days_7d)} AR days in the last 7.`,
+            source: `ERA5, USGS NWIS, ${day}`,
+        });
+    } else {
+        cards.push({ icon: '🌧️', step: 'Detect', title: 'Observations', body: 'No observations for this county-day.', source: day });
+    }
+
+    cards.push({
+        icon: '⚠️', step: 'Analyze', title: 'Leading hazards',
+        body: r.hazards.length
+            ? r.hazards.slice(0, 2).join('; ') + (r.hazards.length > 2 ? `; +${r.hazards.length - 2} more` : '') + '.'
+            : 'No hazard above the display thresholds.',
+        source: 'Derived from the observations above',
+        cls: r.hazards.length ? 'warn' : '',
+    });
+    cards.push({
+        icon: '📈', step: 'Analyze', title: 'Outage likelihood',
+        body: r.has_score
+            ? `Model score ${r.risk_score.toFixed(2)} → ${level.toUpperCase()}. Rank ${r.rank} of ${COUNTY_COUNT} counties this day.`
+            : 'No model score for this county-day.',
+        source: 'OACT outage risk model (logistic regression)',
+        cls: level === 'high' ? 'warn' : '',
+    });
+    cards.push({
+        icon: '🧭', step: 'Recommend', title: `Action: ${RULES[level].label}`,
+        body: RULES[level].text(`${r.county} County`),
+        source: `Rule: ${ruleText()}`,
+        cls: 'decision',
+    });
+    return cards;
+}
+
+function updateEvidencePanel(r: CountyDay) {
     const container = document.getElementById('evidence-cards');
-    if (!container) return;
+    if (container) {
+        container.innerHTML = getEvidenceCards(r).map(c =>
+            `<div class="ev-card ${c.cls || ''}">
+                <div class="ev-step">${c.step}</div>
+                <div class="ev-head"><div class="ev-icon">${c.icon}</div><div class="ev-title">${c.title}</div></div>
+                <div class="ev-body">${c.body}</div>
+                <div class="ev-source">${c.source}</div>
+            </div>`
+        ).join('');
+    }
 
-    container.innerHTML = cards.map(c =>
-        `<div class="ev-card ${c.cls || ''}">
-            <div class="ev-head"><div class="ev-icon">${c.icon}</div><div class="ev-title">${c.title}</div></div>
-            <div class="ev-body">${c.body}</div>
-            <div class="ev-source">${c.source}</div>
-        </div>`
-    ).join('');
-
-    // Update audit trail
-    const level = getRiskLevel(risk.risk_score);
-    const auditTs = document.getElementById('audit-ts');
+    const level = getRiskLevel(r.risk_score);
     const auditList = document.getElementById('audit-list');
-    const eventTimestamp = risk.timestamp ? new Date(risk.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A';
-    if (auditTs) auditTs.textContent = eventTimestamp;
     if (auditList) {
-        const decisionId = '#' + Math.floor(100000 + Math.random() * 900000);
         auditList.innerHTML = `
-            <div class="audit-row"><span class="audit-label">Region:</span> <span>${countyName} County</span></div>
-            <div class="audit-row"><span class="audit-label">Event Time:</span> <span>${eventTimestamp}</span></div>
-            <div class="audit-row"><span class="audit-label">Risk Level:</span> <span style="color:${getStrokeColor(level)};font-weight:600">${level.toUpperCase()} (${risk.risk_score})</span></div>
-            <div class="audit-row"><span class="audit-label">Driver:</span> <span>${fmt(risk.primary_driver)}</span></div>
-            <div class="audit-row"><span class="audit-label">Model:</span> <span>Power Outage Risk Model v2.1</span></div>
-            <div class="audit-row"><span class="audit-label">Decision ID:</span> <span>${decisionId}</span></div>
+            <div class="audit-row"><span class="audit-label">Region:</span> <span>${r.county} County</span></div>
+            <div class="audit-row"><span class="audit-label">Event date:</span> <span>${fmtDay(r.date)}</span></div>
+            <div class="audit-row"><span class="audit-label">Risk level:</span> <span style="color:${getStrokeColor(level)};font-weight:600">${level.toUpperCase()} (${r.risk_score.toFixed(2)})</span></div>
+            <div class="audit-row"><span class="audit-label">Leading hazard:</span> <span>${leadingHazard(r)}</span></div>
+            <div class="audit-row"><span class="audit-label">Model:</span> <span>OACT outage risk model (logistic regression)</span></div>
+            <div class="audit-row"><span class="audit-label">Data:</span> <span>ERA5 · USGS NWIS</span></div>
+            <div class="audit-row"><span class="audit-label">Decision ID:</span> <span>${decisionId(r)}</span></div>
         `;
     }
 }
 
-function updateRightPanel(risk: RiskSignal, countyName: string) {
-    const level = getRiskLevel(risk.risk_score);
-    const scoreInt = Math.round(risk.risk_score * 100);
-    const rec = recommendations[level];
+// ---------------- Right panel ----------------
 
-    // Update score ring
+function setScoreRing(score: number, level: Level) {
+    const scoreInt = Math.round(score * 100);
     const circumference = 2 * Math.PI * 34; // r=34
     const offset = circumference - (circumference * scoreInt / 100);
-    const ringCircle = document.querySelector('.score-ring circle:nth-child(2)') as SVGCircleElement;
+    const ringCircle = document.querySelector('.score-ring circle:nth-child(2)') as SVGCircleElement | null;
     if (ringCircle) {
         ringCircle.setAttribute('stroke-dashoffset', String(offset));
-        const colors: Record<string, string> = { high: '#dc2626', moderate: '#ca8a04', low: '#16a34a' };
-        ringCircle.setAttribute('stroke', colors[level]);
+        ringCircle.setAttribute('stroke', getStrokeColor(level));
     }
-
     const scoreNum = document.getElementById('score-num');
     const scoreLevel = document.getElementById('score-level');
     if (scoreNum) scoreNum.textContent = String(scoreInt);
     if (scoreLevel) {
-        const labels: Record<string, string> = { high: 'CRITICAL RISK', moderate: 'ELEVATED RISK', low: 'NOMINAL' };
+        const labels: Record<Level, string> = { high: 'CRITICAL RISK', moderate: 'ELEVATED RISK', low: 'NOMINAL' };
         scoreLevel.textContent = labels[level];
         scoreLevel.className = 'score-level ' + (level === 'high' ? 'critical' : level);
     }
-
-    const primaryRoute = document.getElementById('primary-route');
-    const altRoute = document.getElementById('alt-route');
-    const narrative = document.getElementById('rec-narrative');
-    if (primaryRoute) primaryRoute.innerHTML = rec.primary;
-    if (altRoute) altRoute.innerHTML = rec.alt;
-    if (narrative) narrative.textContent = risk.recommendation || rec.narrative;
-
-    // Action buttons
-    const buttons = document.querySelectorAll('.action-btn');
-    buttons.forEach(btn => {
-        btn.classList.toggle('active', (btn as HTMLElement).dataset.action === rec.action);
+    document.querySelectorAll('.action-btn').forEach(btn => {
+        btn.classList.toggle('active', (btn as HTMLElement).dataset.action === RULES[level].action);
     });
+}
 
-    // County detail panel
+function setRecommendation(hazard: string, narrative: string) {
+    const hz = document.getElementById('primary-route');
+    const nar = document.getElementById('rec-narrative');
+    if (hz) hz.textContent = hazard;
+    if (nar) nar.textContent = narrative;
+}
+
+function updateRightPanel(r: CountyDay) {
+    const level = getRiskLevel(r.risk_score);
+    setScoreRing(r.risk_score, level);
+    setRecommendation(
+        leadingHazard(r),
+        RULES[level].text(`${r.county} County`),
+    );
+
     const detail = document.getElementById('county-detail');
     const cName = document.getElementById('county-name');
     const cStats = document.getElementById('county-stats');
+    const o = r.obs;
     if (detail && cName && cStats) {
         detail.style.display = 'block';
-        cName.textContent = countyName + ' County';
+        cName.textContent = `${r.county} County`;
         cStats.innerHTML = `
-            <div class="stat-row"><span class="stat-label">Risk Score</span><span>${risk.risk_score}</span></div>
-            <div class="stat-row"><span class="stat-label">Level</span><span style="color:${getStrokeColor(level)}">${level.toUpperCase()}</span></div>
-            <div class="stat-row"><span class="stat-label">Driver</span><span>${fmt(risk.primary_driver)}</span></div>
-            <div class="stat-row"><span class="stat-label">Est. Impact</span><span>${risk.estimated_impact}</span></div>
-            <div class="stat-row"><span class="stat-label">Radius</span><span>${risk.geo_center.impact_radius_km} km</span></div>
+            <div class="stat-row"><span class="stat-label">Outage likelihood</span><span>${r.risk_score.toFixed(2)}</span></div>
+            <div class="stat-row"><span class="stat-label">Level</span><span class="${textClass(level)}">${level.toUpperCase()}</span></div>
+            <div class="stat-row"><span class="stat-label">Rank this day</span><span>${r.rank} / ${COUNTY_COUNT}</span></div>
+            <div class="stat-row"><span class="stat-label">Atmospheric river</span><span>${o?.ar_category ?? 'None'}</span></div>
+            <div class="stat-row"><span class="stat-label">Max gust</span><span>${n(o?.wind_gust_max ?? null, ' mph')}</span></div>
+            <div class="stat-row"><span class="stat-label">Rain (72 h)</span><span>${rainText(o)}</span></div>
         `;
     }
 
-    // Update evidence chain
-    updateEvidencePanel(risk, countyName);
+    updateEvidencePanel(r);
 }
 
-interface Highway {
-    name: string;
-    type: string;
-    waypoints: number[][];
+// ---------------- Map ----------------
+
+// Roughly the extent of California, so the whole state fits any screen size.
+const CA_BOUNDS: L.LatLngBoundsExpression = [[32.5, -124.5], [42.0, -114.1]];
+
+let map: L.Map | null = null;
+let overlay: L.LayerGroup | null = null;
+let countyGeo: any = null;
+let highways: Highway[] = [];
+
+function ensureMap(): L.Map {
+    if (map) return map;
+    map = L.map('map', { zoomControl: false, attributionControl: true, minZoom: 4, maxZoom: 12, zoomSnap: 0.25 })
+        .fitBounds(CA_BOUNDS, { padding: [8, 8] });
+    L.control.zoom({ position: 'topleft' }).addTo(map);
+    L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(map);
+    map.attributionControl.addAttribution('Highways: <a href="https://gisdata-caltrans.opendata.arcgis.com/">Caltrans</a>');
+    map.createPane('highways');
+    map.getPane('highways')!.style.zIndex = '450';
+    overlay = L.layerGroup().addTo(map);
+    return map;
 }
 
-// Find which county a point falls in by nearest center
-function findNearestCounty(lat: number, lng: number, risks: RiskSignal[]): RiskSignal | null {
-    let best: RiskSignal | null = null;
-    let bestDist = Infinity;
-    for (const r of risks) {
-        const d = Math.pow(lat - r.geo_center.lat, 2) + Math.pow(lng - r.geo_center.lon, 2);
-        if (d < bestDist) { bestDist = d; best = r; }
-    }
-    return best;
-}
+function drawRisks(records: CountyDay[]) {
+    const m = ensureMap();
+    overlay!.clearLayers();
+    const byCounty = new Map(records.map(r => [r.county, r]));
 
-function getSegmentRiskLevel(p1: number[], p2: number[], risks: RiskSignal[]): string {
-    const midLat = (p1[0] + p2[0]) / 2;
-    const midLng = (p1[1] + p2[1]) / 2;
-    const county = findNearestCounty(midLat, midLng, risks);
-    if (!county) return 'low';
-    return getRiskLevel(county.risk_score);
-}
-
-function getHighwayOverallRisk(hwy: Highway, risks: RiskSignal[]): string {
-    let maxScore = 0;
-    for (const wp of hwy.waypoints) {
-        const county = findNearestCounty(wp[0], wp[1], risks);
-        if (county && county.risk_score > maxScore) maxScore = county.risk_score;
-    }
-    return getRiskLevel(maxScore);
-}
-
-async function initMap(risks: RiskSignal[]) {
-    try {
-        const { Map } = await google.maps.importLibrary("maps") as google.maps.MapsLibrary;
-        const map = new Map(document.getElementById("map") as HTMLElement, {
-            center: { lat: 37.2, lng: -119.5 },
-            zoom: 6,
-            mapId: "DEMO_MAP_ID",
-        });
-
-        const riskMap = buildRiskMap(risks);
-        let activeInfoWindow: google.maps.InfoWindow | null = null;
-
-        // --- County polygons ---
-        const geoRes = await fetch('/ca-counties.geojson');
-        const geoData = await geoRes.json();
-
-        geoData.features.forEach((feature: any) => {
-            const countyName: string = feature.properties.name;
-            const risk = riskMap.get(countyName);
-            const level = risk ? getRiskLevel(risk.risk_score) : 'low';
-            const fillColor = getRiskColor(level);
-            const strokeColor = getStrokeColor(level);
-
-            const coords = feature.geometry.coordinates;
-            const polygons = feature.geometry.type === 'MultiPolygon' ? coords : [coords];
-
-            polygons.forEach((polygon: number[][][]) => {
-                const paths = polygon[0].map((coord: number[]) => ({
-                    lat: coord[1], lng: coord[0]
-                }));
-
-                const poly = new google.maps.Polygon({
-                    paths, strokeColor, strokeOpacity: 0.6, strokeWeight: 1,
-                    fillColor, fillOpacity: 0.3,
-                    map: map as unknown as google.maps.Map,
-                });
-
-                const infoWindow = new google.maps.InfoWindow();
-                poly.addListener('click', (e: google.maps.MapMouseEvent) => {
-                    if (activeInfoWindow) activeInfoWindow.close();
-                    if (risk) updateRightPanel(risk, countyName);
-                    const content = risk
-                        ? `<div class="info-window">
-                            <h4>${countyName} County</h4>
-                            <p><strong>Risk:</strong> ${level.toUpperCase()} (${risk.risk_score})</p>
-                            <p><strong>Driver:</strong> ${fmt(risk.primary_driver)}</p>
-                           </div>`
-                        : `<div class="info-window"><h4>${countyName} County</h4><p>No data</p></div>`;
-                    infoWindow.setContent(content);
-                    if (e.latLng) infoWindow.setPosition(e.latLng);
-                    infoWindow.open(map as unknown as google.maps.Map);
-                    activeInfoWindow = infoWindow;
-                });
-                poly.addListener('mouseover', () => poly.setOptions({ fillOpacity: 0.5, strokeWeight: 2 }));
-                poly.addListener('mouseout', () => poly.setOptions({ fillOpacity: 0.3, strokeWeight: 1 }));
+    // --- County polygons ---
+    L.geoJSON(countyGeo, {
+        style: (feature) => {
+            const r = byCounty.get(feature!.properties.name);
+            const level = r ? getRiskLevel(r.risk_score) : 'low';
+            return { color: getStrokeColor(level), opacity: 0.6, weight: 1, fillColor: getRiskColor(level), fillOpacity: 0.3 };
+        },
+        onEachFeature: (feature, layer) => {
+            const name: string = feature.properties.name;
+            const r = byCounty.get(name);
+            const path = layer as L.Path;
+            path.on('mouseover', () => path.setStyle({ fillOpacity: 0.5, weight: 2 }));
+            path.on('mouseout', () => path.setStyle({ fillOpacity: 0.3, weight: 1 }));
+            path.on('click', (e: L.LeafletMouseEvent) => {
+                if (r) updateRightPanel(r);
+                const level = r ? getRiskLevel(r.risk_score) : 'low';
+                const content = r
+                    ? `<div class="info-window">
+                        <h4>${name} County</h4>
+                        <p><strong>Risk:</strong> ${level.toUpperCase()} (${r.risk_score.toFixed(2)})</p>
+                        <p><strong>Leading hazard:</strong> ${leadingHazard(r)}</p>
+                       </div>`
+                    : `<div class="info-window"><h4>${name} County</h4><p>No data</p></div>`;
+                L.popup().setLatLng(e.latlng).setContent(content).openOn(m);
             });
-        });
+        },
+    }).addTo(overlay!);
 
-        // --- Highways ---
-        const hwyRes = await fetch('/api/highways');
-        const highways: Record<string, Highway> = await hwyRes.json();
+    // --- Highways (Caltrans geometry, one run per county) ---
+    for (const hwy of highways) {
+        const along = hwy.counties.map(c => byCounty.get(c)).filter((r): r is CountyDay => !!r);
+        const worst = along.reduce<CountyDay | null>((a, r) => (!a || r.risk_score > a.risk_score ? r : a), null);
+        const overallLevel = getRiskLevel(worst?.risk_score ?? 0);
 
-        for (const [hwyId, hwy] of Object.entries(highways)) {
-            // Draw each segment with its own risk color
-            for (let i = 0; i < hwy.waypoints.length - 1; i++) {
-                const p1 = hwy.waypoints[i];
-                const p2 = hwy.waypoints[i + 1];
-                const segLevel = getSegmentRiskLevel(p1, p2, risks);
-                const segColor = getStrokeColor(segLevel);
+        for (const run of hwy.runs) {
+            const r = run.county ? byCounty.get(run.county) : undefined;
+            const segLevel = getRiskLevel(r?.risk_score ?? 0);
+            const segColor = getStrokeColor(segLevel);
 
-                const segPath = [
-                    { lat: p1[0], lng: p1[1] },
-                    { lat: p2[0], lng: p2[1] }
-                ];
-
-                // White outline for visibility
-                new google.maps.Polyline({
-                    path: segPath,
-                    strokeColor: '#ffffff',
-                    strokeOpacity: 0.15,
-                    strokeWeight: 6,
-                    map: map as unknown as google.maps.Map,
-                    zIndex: 5,
-                });
-
-                const line = new google.maps.Polyline({
-                    path: segPath,
-                    strokeColor: segColor,
-                    strokeOpacity: 0.9,
-                    strokeWeight: 3.5,
-                    map: map as unknown as google.maps.Map,
-                    zIndex: 10,
-                });
-
-                // Click on highway segment
-                const infoWindow = new google.maps.InfoWindow();
-                line.addListener('click', (e: google.maps.MapMouseEvent) => {
-                    if (activeInfoWindow) activeInfoWindow.close();
-                    const overallLevel = getHighwayOverallRisk(hwy, risks);
-                    const levelColor = getStrokeColor(overallLevel);
-                    const content = `<div class="info-window">
-                        <h4>${hwy.name}</h4>
-                        <p><strong>Segment Risk:</strong> <span style="color:${segColor}">${segLevel.toUpperCase()}</span></p>
-                        <p><strong>Overall Route:</strong> <span style="color:${levelColor}">${overallLevel.toUpperCase()}</span></p>
-                        <p><strong>Type:</strong> ${hwy.type.replace(/_/g, ' ')}</p>
-                    </div>`;
-                    infoWindow.setContent(content);
-                    if (e.latLng) infoWindow.setPosition(e.latLng);
-                    infoWindow.open(map as unknown as google.maps.Map);
-                    activeInfoWindow = infoWindow;
-
-                    // Update right panel with highway info
-                    updateHighwayPanel(hwy, overallLevel, risks);
-                });
-
-                line.addListener('mouseover', () => line.setOptions({ strokeWeight: 6, strokeOpacity: 1 }));
-                line.addListener('mouseout', () => line.setOptions({ strokeWeight: 3.5, strokeOpacity: 0.9 }));
-            }
-
-            // Highway label at midpoint
-            const mid = hwy.waypoints[Math.floor(hwy.waypoints.length / 2)];
-            const labelDiv = document.createElement('div');
-            labelDiv.className = 'hwy-label';
-            labelDiv.textContent = hwyId;
-
-            const { AdvancedMarkerElement } = await google.maps.importLibrary("marker") as google.maps.MarkerLibrary;
-            new AdvancedMarkerElement({
-                map: map as unknown as google.maps.Map,
-                position: { lat: mid[0], lng: mid[1] },
-                content: labelDiv,
+            L.polyline(run.coords, { color: '#ffffff', opacity: 0.7, weight: 6, pane: 'highways', interactive: false }).addTo(overlay!);
+            const line = L.polyline(run.coords, { color: segColor, opacity: 0.9, weight: 3, pane: 'highways' }).addTo(overlay!);
+            line.on('mouseover', () => line.setStyle({ weight: 5.5, opacity: 1 }));
+            line.on('mouseout', () => line.setStyle({ weight: 3, opacity: 0.9 }));
+            line.on('click', (e: L.LeafletMouseEvent) => {
+                L.DomEvent.stopPropagation(e);
+                const content = `<div class="info-window">
+                    <h4>${hwy.name}</h4>
+                    <p><strong>This segment:</strong> ${run.county ?? 'n/a'} County, <span style="color:${segColor}">${segLevel.toUpperCase()}</span></p>
+                    <p><strong>Whole route:</strong> <span style="color:${getStrokeColor(overallLevel)}">${overallLevel.toUpperCase()}</span></p>
+                </div>`;
+                L.popup().setLatLng(e.latlng).setContent(content).openOn(m);
+                updateHighwayPanel(hwy, along, worst);
             });
         }
 
-    } catch (e) {
-        console.error("Map initialization failed.", e);
+        // Label at the middle vertex of the route
+        const all = hwy.runs.flatMap(r => r.coords);
+        const mid = all[Math.floor(all.length / 2)];
+        if (mid) {
+            L.marker(mid, {
+                icon: L.divIcon({ className: 'hwy-label-icon', html: `<div class="hwy-label">${hwy.id}</div>`, iconSize: undefined }),
+                interactive: false,
+                keyboard: false,
+            }).addTo(overlay!);
+        }
     }
 }
 
-function updateHighwayPanel(hwy: Highway, overallLevel: string, risks: RiskSignal[]) {
-    const scoreMap: Record<string, number> = { high: 90, moderate: 55, low: 15 };
-    const scoreInt = scoreMap[overallLevel];
-    const rec = recommendations[overallLevel];
+function updateHighwayPanel(hwy: Highway, along: CountyDay[], worst: CountyDay | null) {
+    const level = getRiskLevel(worst?.risk_score ?? 0);
+    setScoreRing(worst?.risk_score ?? 0, level);
+    setRecommendation(
+        worst ? `${leadingHazard(worst)} (${worst.county})` : 'n/a',
+        worst ? RULES[level].text(`the ${hwy.id} corridor through ${worst.county} County`) : '',
+    );
 
-    const circumference = 2 * Math.PI * 34;
-    const offset = circumference - (circumference * scoreInt / 100);
-    const ringCircle = document.querySelector('.score-ring circle:nth-child(2)') as SVGCircleElement;
-    if (ringCircle) {
-        ringCircle.setAttribute('stroke-dashoffset', String(offset));
-        const colors: Record<string, string> = { high: '#dc2626', moderate: '#ca8a04', low: '#16a34a' };
-        ringCircle.setAttribute('stroke', colors[overallLevel]);
-    }
-
-    const scoreNum = document.getElementById('score-num');
-    const scoreLevel = document.getElementById('score-level');
-    if (scoreNum) scoreNum.textContent = String(scoreInt);
-    if (scoreLevel) {
-        const labels: Record<string, string> = { high: 'CRITICAL RISK', moderate: 'ELEVATED RISK', low: 'NOMINAL' };
-        scoreLevel.textContent = labels[overallLevel];
-        scoreLevel.className = 'score-level ' + (overallLevel === 'high' ? 'critical' : overallLevel);
-    }
-
-    const primaryRoute = document.getElementById('primary-route');
-    const altRoute = document.getElementById('alt-route');
-    const narrative = document.getElementById('rec-narrative');
-    if (primaryRoute) primaryRoute.innerHTML = `${hwy.name} (Status: <span class="text-${overallLevel === 'high' ? 'red' : overallLevel === 'moderate' ? 'yellow' : 'green'}">${overallLevel.toUpperCase()}</span>)`;
-    if (altRoute) altRoute.innerHTML = rec.alt;
-    if (narrative) narrative.textContent = rec.narrative;
-
-    const buttons = document.querySelectorAll('.action-btn');
-    buttons.forEach(btn => btn.classList.toggle('active', (btn as HTMLElement).dataset.action === rec.action));
-
-    // Show segment breakdown in county detail
     const detail = document.getElementById('county-detail');
     const cName = document.getElementById('county-name');
     const cStats = document.getElementById('county-stats');
     if (detail && cName && cStats) {
         detail.style.display = 'block';
-        cName.textContent = hwy.name + ' — Segment Analysis';
-
-        let segHtml = '';
-        const seen = new Set<string>();
-        for (const wp of hwy.waypoints) {
-            const county = findNearestCounty(wp[0], wp[1], risks);
-            if (county) {
-                const ctyName = county.location.replace(/_County$/, '').replace(/_/g, ' ');
-                if (!seen.has(ctyName)) {
-                    seen.add(ctyName);
-                    const lvl = getRiskLevel(county.risk_score);
-                    segHtml += `<div class="stat-row"><span class="stat-label">${ctyName}</span><span style="color:${getStrokeColor(lvl)}">${lvl.toUpperCase()} (${county.risk_score})</span></div>`;
-                }
-            }
-        }
-        cStats.innerHTML = segHtml;
+        cName.textContent = `${hwy.name} — counties along the route`;
+        cStats.innerHTML = along.map(r => {
+            const lvl = getRiskLevel(r.risk_score);
+            return `<div class="stat-row"><span class="stat-label">${r.county}</span><span class="${textClass(lvl)}">${lvl.toUpperCase()} (${r.risk_score.toFixed(2)})</span></div>`;
+        }).join('');
     }
+    if (worst) updateEvidencePanel(worst);
+}
 
-    // Update evidence chain with highest-risk county on this highway
-    let worstRisk: RiskSignal | null = null;
-    let worstName = '';
-    for (const wp of hwy.waypoints) {
-        const county = findNearestCounty(wp[0], wp[1], risks);
-        if (county && (!worstRisk || county.risk_score > worstRisk.risk_score)) {
-            worstRisk = county;
-            worstName = county.location.replace(/_County$/, '').replace(/_/g, ' ');
-        }
-    }
-    if (worstRisk) updateEvidencePanel(worstRisk, worstName);
+// ---------------- Data loading ----------------
+
+async function getJson<T>(url: string): Promise<T> {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+    return res.json() as Promise<T>;
 }
 
 async function init() {
-    const select = document.getElementById('event-date') as HTMLSelectElement | null;
+    const slider = document.getElementById('event-slider') as HTMLInputElement | null;
+    const prevBtn = document.getElementById('date-prev') as HTMLButtonElement | null;
+    const nextBtn = document.getElementById('date-next') as HTMLButtonElement | null;
+    const dateInput = document.getElementById('event-date-input') as HTMLInputElement | null;
+    const dateHint = document.getElementById('event-date-hint');
 
+    try {
+        const [geo, hw] = await Promise.all([
+            getJson<any>('/ca-counties.geojson'),
+            getJson<{ highways: Highway[] }>('/data/highways.json'),
+        ]);
+        countyGeo = geo;
+        highways = hw.highways;
+    } catch (e) {
+        console.error('Failed to load map layers:', e);
+        countyGeo = { type: 'FeatureCollection', features: [] };
+    }
+
+    // Each date change bumps the token; a slower, older response is dropped
+    // instead of overwriting the newer one.
+    let loadToken = 0;
     async function loadForDate(date: string) {
+        const token = ++loadToken;
         try {
-            const url = date ? `/api/risks?date=${encodeURIComponent(date)}` : '/api/risks';
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
-            const risks: RiskSignal[] = await response.json();
-
-            // Rebuild the map on date change (clears previous overlays).
-            const mapEl = document.getElementById('map');
-            if (mapEl) mapEl.innerHTML = '';
-            await initMap(risks);
-
-            // Default: select highest risk county
-            const sorted = [...risks].sort((a, b) => b.risk_score - a.risk_score);
-            if (sorted.length > 0) {
-                const top = sorted[0];
-                const name = top.location.replace(/_County$/, '').replace(/_/g, ' ');
-                updateRightPanel(top, name);
-            }
+            const records = await getJson<CountyDay[]>(`/data/risks/${encodeURIComponent(date)}.json`);
+            if (token !== loadToken) return;
+            map?.closePopup();
+            drawRisks(records);
+            // Default selection: the county with the highest likelihood that day.
+            const top = records.find(r => r.rank === 1);
+            if (top) updateRightPanel(top);
         } catch (error) {
-            console.error("Failed to load application data:", error);
+            console.error('Failed to load application data:', error);
         }
     }
 
-    // Populate date picker from available dates in the model data.
+    let dates: string[] = [];
     let defaultDate = '';
     try {
-        const res = await fetch('/api/dates');
-        if (res.ok) {
-            const { dates, default: def } = await res.json() as { dates: string[]; default: string };
-            defaultDate = dates.includes(def) ? def : (dates[0] || '');
-            if (select) {
-                select.innerHTML = dates.map(d =>
-                    `<option value="${d}"${d === defaultDate ? ' selected' : ''}>${new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</option>`
-                ).join('');
-                select.addEventListener('change', () => loadForDate(select.value));
-            }
-        }
+        const list = await getJson<DateList>('/data/dates.json');
+        dates = list.dates;
+        defaultDate = dates.includes(list.default) ? list.default : (dates[0] || '');
+        HIGH = list.thresholds.high;
+        MODERATE = list.thresholds.moderate;
+        COUNTY_COUNT = list.counties;
     } catch (e) {
         console.error('Failed to load date list:', e);
     }
+    if (!dates.length || !slider) return;
 
-    await loadForDate(defaultDate);
+    // Date control: a slider over the replay window, previous/next-day buttons
+    // and a date field for typing or picking a day. The controls update
+    // immediately; the map reloads after a short pause while the slider is
+    // being dragged.
+    let reloadTimer: number | undefined;
+    function setHint(text: string) {
+        if (dateHint) dateHint.textContent = text;
+        dateInput?.classList.toggle('invalid', text !== '');
+    }
+    function showIndex(i: number, immediate: boolean) {
+        const idx = Math.max(0, Math.min(dates.length - 1, i));
+        slider!.value = String(idx);
+        if (dateInput) dateInput.value = dates[idx];
+        slider!.setAttribute('aria-valuetext', fmtDay(dates[idx]));
+        if (prevBtn) prevBtn.disabled = idx === 0;
+        if (nextBtn) nextBtn.disabled = idx === dates.length - 1;
+        window.clearTimeout(reloadTimer);
+        if (immediate) loadForDate(dates[idx]);
+        else reloadTimer = window.setTimeout(() => loadForDate(dates[idx]), 150);
+    }
+
+    slider.min = '0';
+    slider.max = String(dates.length - 1);
+    slider.addEventListener('input', () => { setHint(''); showIndex(Number(slider.value), false); });
+    prevBtn?.addEventListener('click', () => { setHint(''); showIndex(Number(slider.value) - 1, true); });
+    nextBtn?.addEventListener('click', () => { setHint(''); showIndex(Number(slider.value) + 1, true); });
+
+    if (dateInput) {
+        dateInput.min = dates[0];
+        dateInput.max = dates[dates.length - 1];
+        // `change` fires once a complete date has been typed or picked.
+        dateInput.addEventListener('change', () => {
+            const v = dateInput.value;
+            if (!v) return;
+            const idx = dates.indexOf(v);
+            if (idx >= 0) {
+                setHint('');
+                showIndex(idx, true);
+                return;
+            }
+            // Outside the replay window (or a gap): jump to the nearest available day.
+            const nearest = v < dates[0] ? 0 : v > dates[dates.length - 1] ? dates.length - 1
+                : dates.findIndex(d => d > v);
+            showIndex(nearest, true);
+            setHint(`Data covers ${fmtDay(dates[0])} – ${fmtDay(dates[dates.length - 1])}`);
+        });
+    }
+
+    showIndex(dates.indexOf(defaultDate), true);
 }
 
 window.addEventListener('DOMContentLoaded', init);

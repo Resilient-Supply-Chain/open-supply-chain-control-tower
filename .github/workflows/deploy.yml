@@ -3,6 +3,16 @@ name: Deploy to AWS App Runner
 on:
   push:
     branches: [main, open-demo]
+    # Only rebuild the container when the dashboard or its data inputs change.
+    # The primary host is now Vercel (apps/dashboard/vercel.json); this
+    # workflow keeps the App Runner image deployable and needs the
+    # AWS_ROLE_ARN and APP_RUNNER_SERVICE_ARN secrets to succeed.
+    paths:
+      - 'apps/dashboard/**'
+      - 'data/input/registered_provider/OSCCT_risk_model/**'
+      - 'data/input/highways_caltrans.geojson'
+      - 'Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 env:

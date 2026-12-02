@@ -15,13 +15,14 @@ this file is for the people working on it.
 
 | Component | State |
 |---|---|
-| Dashboard (`apps/dashboard`) | Working — deployed, builds and runs from a clean checkout |
+| Dashboard (`apps/dashboard`) | Working — static build on Vercel at https://oact-dashboard.vercel.app/ |
 | Risk + impact models (`Asset_Data_Team`) | Working — trained, evaluated, predictions committed |
 | Project site (`docs/`) | Working — auto-publishes to GitHub Pages from `main` |
 | Manuscript (`paper.md`) | Draft, not yet submitted |
 | Agent / chatbot (`apps/agent`) | Unfinished — demo mode only |
-| CI deployment | Blocked — no AWS secrets configured |
-| Map rendering | Degraded — Google Maps billing not enabled |
+| Deployment | Vercel deploys from Git; the legacy App Runner workflow is blocked (no AWS secrets) |
+| Map rendering | Working — Leaflet + OpenStreetMap tiles, no API key |
+| Precipitation inputs | Under review — ERA5 totals look too low (see *Known issues*) |
 
 ---
 
@@ -32,22 +33,28 @@ historical event — the January 2023 California atmospheric-river cluster. The
 specifics below are verifiable from the code, and the README deliberately keeps
 them out of the front page.
 
-**A fixed window.** `/api/dates` returns 121 days, December 2022 through March
+**A fixed window.** `data/dates.json` lists 121 days, December 2022 through March
 2023. There is nothing outside that range to select.
 
-**Precomputed, not live.** `apps/dashboard/src/server.ts` does nothing but
-`fs.readFile`. It serves 58 committed per-county signal files and a predictions
-CSV, runs no inference at request time, and connects to no live weather,
-hydrology or outage feed. `server.ts` calls them "the demo signal files" in its
-own comments.
+**Precomputed, not live.** The dashboard is a static site.
+`apps/dashboard/scripts/build-site.mjs` joins the committed model predictions
+with the model's input features at build time and writes one JSON file per
+day. Nothing runs inference at request time, and nothing connects to a live
+weather, hydrology or outage feed. The model scores shown are mostly in-sample:
+the risk model was trained on 80% of the same county-days.
 
 **One state, one season.** Both models are trained on California, December 2022
 – March 2023, on 224 positive cases out of 7,018 county-days. Generalization to
 other geographies or seasons is untested.
 
-**The risk model is not probability-calibrated.** This matters when reading the
-`P̂(x) × I(x)` product: the expected-impact figure is usable for ranking
-counties against each other, but not as an absolute number of customers.
+**The risk model is not probability-calibrated.** Scores are usable for ranking
+counties against each other, not as absolute probabilities.
+
+**The dashboard ranks by P̂(x) only.** The conditional-impact model's
+predictions (`pred_total_customers_xgb`) exist only for the 224 county-days on
+which an outage was recorded, so `P̂(x) × I(x)` cannot be formed ahead of time
+for every county-day. The dashboard therefore shows likelihood and the
+observed hazards, and does not display I(x).
 
 **The agent is not part of the demo.** `apps/agent` does not run in the deployed
 service. See *Known issues* for what is unfinished in it.
@@ -79,8 +86,8 @@ project does not make.
 ## Running it locally
 
 The dashboard runs from a clean checkout in two commands. **The build context is
-the repository root** — the image needs both the app and the `data/` files the
-server reads.
+the repository root** — the build stage needs both the app and the data files
+`build-site.mjs` reads.
 
 ```bash
 docker build -f apps/dashboard/Dockerfile -t osct-web .
@@ -95,9 +102,9 @@ Without Docker (Node 20):
 cd apps/dashboard && npm ci && npm run build && npm start
 ```
 
-The map renders with "For development purposes only" watermarks until a
-billing-enabled Google Maps key is supplied — see *Known issues*. Risk scoring,
-the evidence chain and the API all work regardless.
+`npm run build` compiles the TypeScript and assembles `apps/dashboard/site/`, a
+plain static folder. `npm start` serves it with Express; any static file server
+works too.
 
 The agent, which is unfinished, runs from the repository root:
 
@@ -109,41 +116,46 @@ python apps/agent/main.py
 
 ### API
 
-| Route | Serves | Reads |
-|---|---|---|
-| `/api/dates` | Available replay dates | `data/input/registered_provider/.../OSCCT_risk_predict_model.csv` |
-| `/api/risks?date=` | Per-county risk records | `data/input/signals/*.json` |
-| `/api/highways` | Corridor overlay | `data/input/highways.json` |
-| `/api/evidence` | Evidence-chain template | `data/output/ui_output_template.json` |
+The page fetches static files; the Express server also exposes them under
+`/api` for backward compatibility.
 
-### Regenerating signals
+| Static file | `/api` route | Built from |
+|---|---|---|
+| `data/dates.json` | `/api/dates` | Replay dates, default day, display thresholds |
+| `data/risks/<date>.json` | `/api/risks?date=` | `data/input/registered_provider/OSCCT_risk_model/power_outage/dec2022_mar2023/OSCCT_risk_predict_model.csv` joined with `Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv` |
+| `data/highways.json` | `/api/highways` | `data/input/highways_caltrans.geojson`, split by county |
+
+### Regenerating highway geometry
 
 ```bash
-node apps/dashboard/tools/generate_signals.js
-python apps/dashboard/tools/regenerate_signals.py
+python apps/dashboard/tools/fetch_caltrans_highways.py
 ```
 
-Both read `data/output/data_series.json` and write `data/input/signals/`.
+Downloads Caltrans State Highway Network postmiles for the eight corridors and
+rewrites `data/input/highways_caltrans.geojson` (committed, so builds never need
+the network). `tools/generate_signals.js`, `tools/regenerate_signals.py`,
+`data/input/signals/` and `data/input/highways.json` belong to the previous
+dashboard and are no longer read by it.
 
 ---
 
 ## Repository conventions
 
-**`data/` must stay at the repository root.** `apps/dashboard/src/server.ts`
-resolves data as `../../../data/...` relative to `dist/server.js`, and the agent
-resolves it from the repository root too. Moving `data/` silently breaks both.
+**`data/` must stay at the repository root.** `apps/dashboard/scripts/build-site.mjs`
+reads its inputs by repository-relative path (or from `OACT_REPO_ROOT` in the
+Docker build), and the agent resolves `data/` from the repository root too. Moving `data/` silently breaks both.
 
 **`docs/` must stay at `docs/`.** GitHub Pages publishes from `main:/docs`.
 
 **`data/input` and `data/output` are runtime**; the applications read and write
 them while running. **`data/raw`** holds source datasets that feed model
 training and analysis but that nothing reads at runtime. Only specific `input/`
-and `output/` paths are copied into the dashboard image, which keeps the
-archives out of it.
+and `output/` paths are copied into the dashboard's Docker build stage, which
+keeps the archives out of it.
 
 **The Docker build context is the repository root**, not `apps/dashboard/`.
-Building from inside `apps/dashboard/` fails — the Dockerfile references both
-`apps/dashboard/` and `data/` by repository-relative path.
+Building from inside `apps/dashboard/` fails — the Dockerfile references
+`apps/dashboard/`, `data/` and `Asset_Data_Team/` by repository-relative path.
 
 **Agent path roots are split.** `config/` travels with the agent, so
 `chatbot.py` loads it from `AGENT_ROOT`. `data/` lives at the repository root,
@@ -154,9 +166,25 @@ so `app.py`'s `project_root` resolves there. `main.py` puts `apps/agent/` on
 
 ## Deployment
 
-The live demo runs on AWS App Runner from an image in ECR.
+The live demo is a static site on **Vercel** (project `oact-dashboard`, team
+"Lena's projects", Hobby plan): https://oact-dashboard.vercel.app/
 
-### Current state: deployment is manual
+- Root directory `apps/dashboard`; build settings come from
+  `apps/dashboard/vercel.json` (`npm ci`, `npm run build`, output `site`).
+- *Include files outside the root directory* must stay enabled: the build
+  reads data files under `data/` and `Asset_Data_Team/`.
+- Pushes to the production branch deploy automatically; other branches and
+  pull requests get preview URLs.
+
+### Legacy host: AWS App Runner
+
+The previous demo URL, `avtmbfenap.us-east-1.awsapprunner.com`, still serves the
+old Google Maps version. It is printed in the UC Open 2026 poster and the SSRN
+preprint, so it is left running rather than removed; point readers to the
+Vercel URL in new materials. The Dockerfile still builds an image of the
+current dashboard if App Runner, or any container host, is wanted again.
+
+#### Current state: App Runner deployment is manual
 
 The GitHub Actions workflow (`.github/workflows/deploy.yml`) **has never
 completed successfully.** The repository has no Actions secrets, so every run
@@ -164,10 +192,10 @@ fails at *Configure AWS credentials* before reaching the build step. Both
 recorded runs — 2026-04-22 on `open-demo` and 2026-09-20 on `main` — failed
 there. The currently deployed image was built and pushed by hand.
 
-Note that every merge to `main` triggers another failing run until this is
-fixed.
+The workflow now only triggers when the dashboard or its data inputs change, so
+unrelated merges to `main` no longer produce failing runs.
 
-### Fixing CI deployment
+#### Fixing CI deployment
 
 Requires **admin** on this repository and access to the AWS account:
 
@@ -183,13 +211,13 @@ Requires **admin** on this repository and access to the AWS account:
 
 The workflow then deploys automatically on pushes to `main` and `open-demo`.
 
-### Manual deployment
+#### Manual deployment
 
 [`infra/cloudshell-deploy.sh`](infra/cloudshell-deploy.sh) runs in AWS
 CloudShell, which already provides Docker and the AWS CLI — no local install
 needed.
 
-### Account binding
+#### Account binding
 
 The App Runner service URL is tied to one specific AWS account. The random
 service ID in `avtmbfenap.us-east-1.awsapprunner.com` cannot be transferred or
@@ -206,19 +234,25 @@ member's personal one.
 
 ## Known issues
 
-### Google Maps billing is not enabled
+### ERA5 precipitation totals look too low
 
-The API key in `apps/dashboard/public/index.html` belongs to a Google Cloud
-project without a billing account. The map renders with "For development
-purposes only" watermarks and throws `BillingNotEnabledMapError`. **This affects
-the live deployment, not just local builds.**
+`Precip_24h` in `Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv`
+is documented as the ERA5 `total_precipitation` daily sum in mm, but its values
+are far below gauge totals for the same storms. San Francisco County on
+2022-12-31 reads 9.9 mm, while the downtown San Francisco gauge recorded about
+139 mm (5.46 in) that day; the largest county-day value in the whole file is
+24 mm. Grid and county averaging explain some of the gap, not an order of
+magnitude. The extraction script is not in this repository, so the cause is
+unconfirmed. Until it is checked, the dashboard shows rainfall only as a
+percentile of the replay period, never in mm.
 
-The key is committed to a public repository. While billing is off it cannot
-accrue charges, but the moment billing is enabled it becomes chargeable to
-whoever owns the project. **Enable billing and add HTTP referrer restrictions in
-the same sitting**, whitelisting `avtmbfenap.us-east-1.awsapprunner.com/*` and
-`localhost:3000/*`. Referrer restriction is Google's intended protection for
-Maps JS keys, so the key may remain in source once restricted.
+### Rolling features reset on 2023-01-01
+
+`Precip_72h`, `Wet_days_10`, `API_7d` and similar rolling features restart at
+the year boundary. San Francisco's `Precip_72h` on 2023-01-01 equals that day's
+`Precip_24h` (2.99 mm) instead of the three-day sum (14.2 mm). This looks like
+the 2022 and 2023 data being processed separately, and it affects both the
+risk-model inputs and the dashboard for the first days of January 2023.
 
 ### The agent is unfinished
 

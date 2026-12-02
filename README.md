@@ -8,7 +8,7 @@ entirely on open data.**
 
 | | |
 |---|---|
-| **Live demo** | https://avtmbfenap.us-east-1.awsapprunner.com/ |
+| **Live demo** | https://oact-dashboard.vercel.app/ |
 | **Project site** | https://resilient-supply-chain.github.io/open-supply-chain-control-tower/ |
 | **Preprint** | [SSRN 6256558](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6256558) |
 | **Archive** | [10.5281/zenodo.18530095](https://doi.org/10.5281/zenodo.18530095) |
@@ -94,25 +94,27 @@ equivalent and wind extremes. Trained on 7,018 county-days with 36 features and
 affected. Log-transformed target with TimeSeriesSplit validation; XGBoost
 (MAE 2,194, RMSLE 1.158) outperforms a Ridge baseline.
 
-Their product gives the unconditional expected impact used to rank counties for
-emergency response. Full methodology, feature list, per-model metrics and stated
+Their product is the intended unconditional expected impact. In the current
+release I(x) is only estimated for county-days on which an outage was recorded,
+so the dashboard ranks counties by P̂(x) alone and does not show I(x). Full methodology, feature list, per-model metrics and stated
 limitations: [`Asset_Data_Team/README.md`](Asset_Data_Team/README.md).
 
 ## What the demonstration covers
 
-The [live demo](https://avtmbfenap.us-east-1.awsapprunner.com/) replays the
+The [live demo](https://oact-dashboard.vercel.app/) replays the
 January 2023 California atmospheric-river cluster end to end. It includes:
 
 - **County-level power disruption risk** across California, scored daily over
   December 2022 – March 2023
-- **A risk map** with highway corridor overlays
-- **Go / Monitor / No-Go recommendations** with the driver behind each state and
-  a recommended action
-- **A five-step chain of evidence** — detection, impact analysis, grid status,
-  supply-chain impact, recommendation — each step attributed to a source and
-  timestamp
-- **An audit-trail evidence bundle** carrying region, event time, risk level,
-  driver, model version and a decision ID
+- **A risk map** (Leaflet + OpenStreetMap) with Caltrans highway corridors,
+  each coloured by the county it crosses
+- **Reroute / Stage / Hold recommendations**, a fixed rule on the model's
+  outage likelihood, with the leading observed hazard behind each
+- **A chain of evidence** — Detect (ERA5, USGS observations), Analyze (leading
+  hazards, model likelihood), Recommend — built from the county-day data, each
+  card attributed to its source
+- **An audit trail** carrying region, event date, risk level, leading hazard,
+  model, data sources and a reproducible decision ID
 
 **In progress:** live data ingestion, coverage beyond one state and one season,
 the multi-agent explanation layer in `apps/agent`, corridor-specific route
@@ -126,12 +128,12 @@ roadmap item requires are documented in [`MAINTAINERS.md`](MAINTAINERS.md).
 ## Repository
 
 ```
-apps/dashboard/     Web UI and API (TypeScript, Node 20) — the deployed demo
+apps/dashboard/     Web UI (TypeScript, Leaflet), static build on Vercel — the deployed demo
 apps/agent/         Multi-agent chatbot prototype (Python) — in development
 Asset_Data_Team/    Risk and conditional-impact models (notebooks, training data)
 data/               Shared datasets: runtime input/output, plus raw/ source archives
 docs/               Project site and architecture diagrams
-infra/              AWS provisioning and deployment scripts
+infra/              AWS provisioning and deployment scripts (legacy App Runner host)
 paper.md            Manuscript draft
 ```
 

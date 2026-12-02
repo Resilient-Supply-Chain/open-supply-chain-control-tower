@@ -25,11 +25,7 @@ Open an issue. The most useful reports include:
 
 - The route or page that failed, and what you expected instead
 - Container logs (`docker logs <container>`) or the browser console
-- Whether it reproduces on the [live demo](https://avtmbfenap.us-east-1.awsapprunner.com/) or only locally
-
-If the map shows "For development purposes only" watermarks, that is a known
-issue with the Google Maps key, not a bug in your setup — see *Known issues* in
-`MAINTAINERS.md`.
+- Whether it reproduces on the [live demo](https://oact-dashboard.vercel.app/) or only locally
 
 ## Asking a question
 
@@ -48,7 +44,7 @@ yuanjius@alumni.cmu.edu.
 3. **Keep the change focused.** One concern per pull request.
 4. **Say what you verified.** There is no test suite yet, so the pull request
    description carries that weight. State what you ran and what you observed —
-   "built the image and confirmed `/api/risks` still returns 200 for 2023-01-07"
+   "ran `npm run build` and checked 2023-01-07 in the local preview"
    is worth more than "should work".
 5. **Open a pull request** describing the problem, the approach, and anything
    you chose not to do.
@@ -57,12 +53,12 @@ yuanjius@alumni.cmu.edu.
 
 Worth knowing before you move files:
 
-- **`data/` must stay at the repository root.** `apps/dashboard/src/server.ts`
-  resolves it as `../../../data/...` relative to `dist/server.js`.
+- **`data/` must stay at the repository root.** `apps/dashboard/scripts/build-site.mjs`
+  reads the dashboard's data inputs by repository-relative path.
 - **`docs/` must stay at `docs/`.** GitHub Pages publishes from `main:/docs`.
-- Only specific `data/input` and `data/output` paths are copied into the
-  dashboard image. A new runtime data file needs a matching `COPY` in the
-  Dockerfile.
+- Only the dashboard's data inputs are copied into the Docker build stage. A
+  new input to `build-site.mjs` needs a matching `COPY` in
+  `apps/dashboard/Dockerfile`.
 
 ## Contributing data or model work
 

@@ -173,7 +173,7 @@ def generate_reply(
                 "3. Send converted data to the UI layer.",
                 f"   - {conversion_result}",
                 "4. Open the dashboard:",
-                "   - https://oact-sepia.vercel.app/",
+                "   - https://oact-dashboard.vercel.app/",
             ]
         )
     config = load_chatbot_config(project_root)
