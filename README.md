@@ -12,7 +12,7 @@ entirely on open data.**
 | **Project site** | https://resilient-supply-chain.github.io/open-supply-chain-control-tower/ |
 | **Preprint** | [SSRN 6256558](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6256558) |
 | **Archive** | [10.5281/zenodo.18530095](https://doi.org/10.5281/zenodo.18530095) |
-| **Poster** | [UC Open 2026](docs/OACT_UCOpen_2026_Poster_v3.pdf) |
+| **Poster** | [UC Open 2026](docs/OACT_UCOpen_2026_Poster_v4.pdf) |
 
 ---
 
