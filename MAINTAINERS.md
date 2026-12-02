@@ -179,9 +179,10 @@ The live demo is a static site on **Vercel** (project `oact-dashboard`, team
 ### Legacy host: AWS App Runner
 
 The previous demo URL, `avtmbfenap.us-east-1.awsapprunner.com`, still serves the
-old Google Maps version. It is printed in the UC Open 2026 poster and the SSRN
-preprint, so it is left running rather than removed; point readers to the
-Vercel URL in new materials. The Dockerfile still builds an image of the
+old Google Maps version. Printed copies of the UC Open 2026 poster (v3) carry
+that URL, so it is left running rather than removed. The poster in `docs/` is
+now v4, identical except for the demo URL; its QR code points to the project
+site, whose Live Demo link goes to Vercel. The Dockerfile still builds an image of the
 current dashboard if App Runner, or any container host, is wanted again.
 
 #### Current state: App Runner deployment is manual
@@ -222,9 +223,7 @@ needed.
 The App Runner service URL is tied to one specific AWS account. The random
 service ID in `avtmbfenap.us-east-1.awsapprunner.com` cannot be transferred or
 recreated. Deploying from a different account produces a **different URL**,
-which would need updating in [`docs/index.html`](docs/index.html) and would orphan any
-link printed in already-published materials — check the poster and the SSRN
-preprint before considering a migration.
+which would orphan the link on printed copies of the v3 poster.
 
 Whoever owns the account also pays for it. App Runner bills for a long-running
 service, so a project or institutional account is a better long-term host than a
