@@ -160,5 +160,5 @@ export const TEXT = {
     'What warning horizon, closure records and freight decision would be worth validating next?',
 };
 
-/** Provisional, per v0.3: confirm with Lena before deployment. */
-export const DASHBOARD_URL = 'https://oact-sepia.vercel.app/';
+/** OACT dashboard (Vercel project oact-dashboard). */
+export const DASHBOARD_URL = 'https://oact-dashboard.vercel.app/';
