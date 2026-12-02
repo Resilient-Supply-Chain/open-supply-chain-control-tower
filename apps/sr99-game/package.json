@@ -1,0 +1,30 @@
+{
+  "name": "oact-sr99-game",
+  "version": "0.4.0",
+  "private": true,
+  "description": "OACT SR-99 serious game: January 16, 2023 Lodi-Acampo flood closure replay with simulated dispatch decisions.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "data": "python3 scripts/build_game_data.py",
+    "build:offline": "npm run build && node scripts/inline_build.mjs"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.3",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^3.2.4"
+  }
+}
