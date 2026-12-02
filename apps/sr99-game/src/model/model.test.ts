@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import {
+  INITIAL_CHOICES,
+  isEligible,
+  OUTCOMES,
+  resolveOutcome,
+  tacticalChoices,
+  type InitialChoice,
+  type OutcomeId,
+} from './design';
+import { score } from './score';
+import { comparisonRun, freshState, makeReducer, type GameState } from './game';
+import { fitProjection, minutesOfDay, pointAtMeasure, sliceBetween } from './geo';
+import { truckAt, truckForOutcome, TRUCK } from './truck';
+import { SCENARIO } from '../data/scenario';
+
+const STEPS = SCENARIO.replay.length;
+const reduce = makeReducer(STEPS);
+
+function play(mode: 'standard' | 'oact', feasible: boolean, choice: InitialChoice, tactical: string, start?: GameState) {
+  let s = start ?? freshState(feasible);
+  s = reduce(s, { type: 'setFeasible', feasible });
+  s = reduce(s, { type: 'start', mode, runId: `r-${mode}-${choice}-${tactical}` });
+  s = reduce(s, { type: 'continue' });
+  s = reduce(s, { type: 'choose', choice });
+  s = reduce(s, { type: 'seek', step: STEPS - 1 });
+  return reduce(s, { type: 'resolve', tactical });
+}
+
+describe('scoring', () => {
+  it.each(Object.entries(OUTCOMES))('%s reproduces the v0.3 score', (_, o) => {
+    expect(score(o)).toBe(o.v03Score);
+  });
+  it('rejects out-of-range inputs', () => {
+    expect(() => score({ ...OUTCOMES.stage_hold, riskPenalty: 101 })).toThrow(RangeError);
+    expect(() => score({ ...OUTCOMES.stage_hold, additionalDelayHours: -1 })).toThrow(RangeError);
+  });
+});
+
+describe('decision rules', () => {
+  const cases: [InitialChoice, string, boolean, OutcomeId][] = [
+    ['proceed', 'hold', false, 'proceed_hold'],
+    ['proceed', 'hold', true, 'proceed_hold'],
+    ['proceed', 'review_authorized_diversion', false, 'proceed_review_failed_hold'],
+    ['proceed', 'review_authorized_diversion', true, 'proceed_divert_feasible'],
+    ['stage', 'continue_safe_hold', false, 'stage_hold'],
+    ['stage', 'continue_safe_hold', true, 'stage_hold'],
+    ['review_alternate', 'complete_review', false, 'review_unavailable_stage'],
+    ['review_alternate', 'complete_review', true, 'review_feasible'],
+  ];
+  it.each(cases)('%s + %s (feasible=%s) -> %s', (c, t, f, o) => {
+    expect(resolveOutcome(c, t, f)).toBe(o);
+  });
+  it('never allows entering the closed mainline', () => {
+    expect(resolveOutcome('proceed', 'enter_closed_mainline', false)).toBeNull();
+    expect(resolveOutcome('proceed', 'enter_closed_mainline', true)).toBeNull();
+    expect(tacticalChoices('proceed').find((c) => c.id === 'enter_closed_mainline')?.disabled).toBe(true);
+  });
+  it('rejects tactical choices from another plan', () => {
+    expect(resolveOutcome('stage', 'hold', false)).toBeNull();
+    expect(resolveOutcome('review_alternate', 'continue_safe_hold', true)).toBeNull();
+  });
+  it('reaches all six outcomes, four per feasibility setting', () => {
+    const reached = new Set(cases.map((c) => c[3]));
+    expect(reached.size).toBe(6);
+    for (const f of [true, false]) {
+      const eligible = Object.values(OUTCOMES).filter((o) => isEligible(o, f));
+      expect(eligible).toHaveLength(4);
+      for (const [, , feas, o] of cases.filter((c) => c[2] === f)) expect(isEligible(OUTCOMES[o], feas)).toBe(true);
+    }
+  });
+  it('offers the same three initial choices in both modes', () => {
+    expect(INITIAL_CHOICES.map((c) => c.id)).toEqual(['proceed', 'stage', 'review_alternate']);
+  });
+});
+
+describe('game flow', () => {
+  it('walks five screens to an outcome and records the run', () => {
+    const s = play('oact', false, 'stage', 'continue_safe_hold');
+    expect(s.screen).toBe(4);
+    expect(s.outcome).toBe('stage_hold');
+    expect(s.history).toHaveLength(1);
+  });
+  it('ignores a decision before the last replay step', () => {
+    let s = freshState();
+    s = reduce(s, { type: 'start', mode: 'standard', runId: 'x' });
+    s = reduce(s, { type: 'continue' });
+    s = reduce(s, { type: 'choose', choice: 'proceed' });
+    expect(reduce(s, { type: 'resolve', tactical: 'hold' }).screen).toBe(3);
+  });
+  it('ignores out-of-order actions', () => {
+    const s = freshState();
+    expect(reduce(s, { type: 'choose', choice: 'proceed' })).toBe(s);
+    expect(reduce(s, { type: 'continue' })).toBe(s);
+    expect(reduce(s, { type: 'seek', step: 2 })).toBe(s);
+  });
+  it('locks the feasibility setting once a run starts', () => {
+    let s = reduce(freshState(false), { type: 'start', mode: 'standard', runId: 'x' });
+    s = reduce(s, { type: 'setFeasible', feasible: true });
+    expect(s.feasible).toBe(false);
+  });
+  it('compares with the previous run in the other mode, same feasibility only', () => {
+    let s = play('standard', false, 'proceed', 'hold');
+    s = reduce(s, { type: 'playAgain' });
+    s = play('oact', false, 'stage', 'continue_safe_hold', s);
+    expect(comparisonRun(s)?.outcome).toBe('proceed_hold');
+    let t = play('standard', true, 'proceed', 'hold');
+    t = reduce(t, { type: 'playAgain' });
+    t = play('oact', false, 'stage', 'continue_safe_hold', t);
+    expect(comparisonRun(t)).toBeNull();
+  });
+  it('keeps only the last ten runs', () => {
+    let s = freshState();
+    for (let i = 0; i < 12; i++) {
+      s = play('standard', false, 'proceed', 'hold', s);
+      s = reduce(s, { type: 'playAgain' });
+    }
+    expect(s.history).toHaveLength(10);
+  });
+});
+
+describe('scenario data', () => {
+  it('has the eight replay steps in time order, ending at the 15:11 lane closure', () => {
+    expect(SCENARIO.replay).toHaveLength(8);
+    const times = SCENARIO.replay.map((r) => minutesOfDay(r.time));
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect(SCENARIO.replay.map((r) => r.time.slice(11, 16))).toEqual(
+      ['10:28', '12:00', '12:20', '12:21', '12:43', '14:37', '14:51', '15:11']);
+  });
+  it('uses the observed Woodbridge station for the noon speed, not an estimate', () => {
+    const noon = SCENARIO.observations.woodbridge_nb.find((o) => o.hour === 12)!;
+    expect(noon.pct_observed).toBe(100);
+    expect(noon.speed_mph).toBe(4.3);
+    const turner = SCENARIO.observations.turner_nb.find((o) => o.hour === 12)!;
+    expect(turner.pct_observed).toBe(0);
+  });
+  it('matches the evidence-card numbers in the Nov 30 acceptance criteria', () => {
+    expect(SCENARIO.weather.ar_days).toBe(13);
+    expect(SCENARIO.weather.window_days).toBe(14);
+    expect(SCENARIO.weather.prior_flood_reports).toHaveLength(2);
+    expect(SCENARIO.weather.soil_moisture_pct_prior_window).toBe(93.48);
+    expect(SCENARIO.weather.soil_moisture_prior_n).toBe(46);
+  });
+  it('has strictly increasing road measures', () => {
+    for (const line of [SCENARIO.map.sr99, SCENARIO.map.i5]) {
+      for (let i = 1; i < line.measures.length; i++) expect(line.measures[i]).toBeGreaterThan(line.measures[i - 1]);
+    }
+  });
+});
+
+describe('geometry and truck placement', () => {
+  it('places the closure on SR-99 near Lodi', () => {
+    const [lon, lat] = pointAtMeasure(SCENARIO.map.sr99, 268.2);
+    expect(lat).toBeCloseTo(38.157, 2);
+    expect(lon).toBeCloseTo(-121.262, 2);
+  });
+  it('slices a span with interpolated ends', () => {
+    const pts = sliceBetween(SCENARIO.map.sr99, 267, 270.3);
+    expect(pts.length).toBeGreaterThan(10);
+  });
+  it('projects inside the canvas', () => {
+    const p = fitProjection(SCENARIO.map.sr99.coordinates, 400, 600, 20);
+    for (const c of SCENARIO.map.sr99.coordinates) {
+      const [x, y] = p.project(c);
+      expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(400);
+      expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThanOrEqual(600);
+    }
+  });
+  it('never draws a proceeding truck inside the closed segment', () => {
+    for (const step of SCENARIO.replay) {
+      const pose = truckAt('proceed', step.time, false);
+      expect(pose.measure).toBeLessThan(SCENARIO.map.closure_span.begin_abs_pm);
+    }
+    expect(truckForOutcome('proceed_hold').measure).toBeLessThan(SCENARIO.map.closure_span.begin_abs_pm);
+  });
+  it('keeps staged trucks at the staging point', () => {
+    expect(truckAt('stage', '2023-01-16T15:11:00', true).measure).toBe(TRUCK.stagingMeasure);
+  });
+});
