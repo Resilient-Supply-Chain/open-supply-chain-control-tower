@@ -190,13 +190,13 @@ export function Replay({ s, dispatch }: P) {
           truckMeasure={pose.measure}
           truckStatus={statusText}
           highlightI5={choice === 'review_alternate'}
+          logNote={false}
         />
         <h3 className="report-summary">{e.summary}</h3>
-        <p className="note">
-          {e.kind === 'chp'
-            ? `California Highway Patrol (CHP) incident ${e.incident_id}${e.detail_id ? ` · log entry ${e.detail_id}` : ''}. Time as logged; we don’t know exactly when the public could see it.`
-            : `Caltrans traffic sensor (PeMS) ${e.station}, 100% real readings. The time is an hourly label, not the exact moment.`}
-          {' '}Your truck’s position follows a simulation rule; it is not real tracking.
+        <p className="report-source">
+          Source: {e.kind === 'chp'
+            ? `California Highway Patrol (CHP) incident ${e.incident_id}${e.detail_id ? ` · log entry ${e.detail_id}` : ''}`
+            : `Caltrans traffic sensor (PeMS) ${e.station} · 100% real readings`}
         </p>
       </section>
       <section className="panel">
@@ -223,7 +223,19 @@ export function Replay({ s, dispatch }: P) {
             </div>
           </>
         )}
-        <p className="note">The planned {ampm(SIMULATION.plannedPassageClock)} passage and the rule that the closure stops your truck are part of the simulation.</p>
+        <details className="about-replay">
+          <summary>About this replay</summary>
+          <ul>
+            <li>The road reports are real records. Steps 3–8 are entries in one CHP incident log, mapped at
+              that incident’s reported location; the places they name (Turner Rd, Beckman Rd, Mokelumne River)
+              are in the entry text.</li>
+            <li>CHP times are as logged; we don’t know exactly when the public could see them. PeMS times are
+              hourly labels, not the exact moment.</li>
+            <li>Your truck’s position follows a simulation rule; it is not real tracking.</li>
+            <li>The planned {ampm(SIMULATION.plannedPassageClock)} passage and the rule that the closure stops
+              your truck are part of the simulation.</li>
+          </ul>
+        </details>
       </section>
       {createPortal(<nav className="replay-bar" aria-label="Replay controls">
         <span className="bar-clock">{hhmm(e.time)} · {s.step + 1}/{steps.length}</span>
@@ -282,8 +294,7 @@ export function Debrief({ s, dispatch }: P) {
         <h3>How every possible ending scores</h3>
         <p className="note">
           The game has six endings; {Object.values(OUTCOMES).filter((v) => isEligible(v, s.feasible)).length} of
-          them are possible with the current alternate-route setting. The scores reflect the game’s
-          assumptions, not measured benefits.
+          them are possible with the current alternate-route setting.
         </p>
         <div className="table-scroll">
           <table className="cards">
@@ -333,7 +344,11 @@ export function Debrief({ s, dispatch }: P) {
             truckStatus={end.onI5 ? 'Hypothetical I-5 alternate' : 'Simulated end position'} />
         </section>
         <section className="panel">
-          <h2>What happened next</h2>
+          <h2>Later that day on SR-99</h2>
+          <p className="note">
+            Real CHP log entries from the same incident, after the {hhmm(SCENARIO.replay[SCENARIO.replay.length - 1].time)} closure
+            you saw in the replay. They show the road stayed disrupted into the evening.
+          </p>
           <ul className="later">
             {later.map((r) => <li key={r.id}><span className="clock">{hhmm(r.time)}</span> {r.summary}</li>)}
           </ul>

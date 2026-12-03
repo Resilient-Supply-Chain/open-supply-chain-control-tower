@@ -108,8 +108,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .rain-layer { animation: rain 0.9s linear infinite; }
 @keyframes rain { from { transform: translate(0, 0); } to { transform: translate(-4px, 14px); } }
 .road { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.road.i5 { stroke: #5b7686; stroke-width: 3.5; stroke-dasharray: 7 6; transition: stroke 0.3s, stroke-width 0.3s; }
-.road.i5.highlight { stroke: #9fd7ff; stroke-width: 4.5; stroke-dasharray: none; }
+.road.i5 { stroke: #6f8a99; stroke-width: 3.5; transition: stroke 0.3s, stroke-width 0.3s; }
+.road.i5.highlight { stroke: #9fd7ff; stroke-width: 4.5; }
 .road.sr99-casing { stroke: #04131d; stroke-width: 9; }
 .road.sr99 { stroke: var(--accent); stroke-width: 5; }
 .closure { fill: none; stroke-width: 9; stroke-linecap: round; }
@@ -117,43 +117,43 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .closure.locked { stroke: var(--red); }
 @keyframes blink { 50% { opacity: 0.45; } }
 .city circle { fill: #e6f1f6; }
-.city text { fill: #c3d6df; font-size: 13px; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
-.report circle { fill: var(--amber); stroke: #0a1c2a; stroke-width: 1.5; }
+.city text { fill: #c3d6df; font-size: 14px; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
+.report circle, .report rect { fill: var(--amber); stroke: #0a1c2a; stroke-width: 1.5; }
 .report .leader { stroke: var(--amber); stroke-width: 1.2; }
 .report.pems .leader { stroke: #9fd7ff; }
-.report .badge { fill: #1b1103; font-size: 10.5px; font-weight: 800; pointer-events: none; }
-.report.current circle:not(.pulse) { stroke: #fff; stroke-width: 2; }
+.report .badge { fill: #1b1103; font-size: 12.5px; font-weight: 800; pointer-events: none; }
+.report.current circle:not(.pulse), .report.current rect { stroke: #fff; stroke-width: 2; }
 .detail-bg { fill: #071521; stroke: var(--line); }
-.detail-title { fill: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; }
+.detail-title { fill: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; }
 .detail-span { fill: none; stroke: var(--amber); stroke-width: 6; stroke-linecap: round; opacity: 0.85; }
-.detail-landmark { fill: #c3d6df; font-size: 9.5px; font-weight: 600; paint-order: stroke; stroke: #071521; stroke-width: 3px; }
+.detail-landmark { fill: #c3d6df; font-size: 12px; font-weight: 600; paint-order: stroke; stroke: #071521; stroke-width: 3px; }
 .map-legend { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.74rem; color: var(--muted); }
 .map-legend li { display: flex; align-items: center; gap: 6px; }
 .lg { display: inline-block; width: 18px; height: 0; border-top: 4px solid var(--accent); }
-.lg.i5 { border-top: 3px dashed #7d939f; }
+.lg.i5 { border-top: 3px solid #7d939f; }
 .lg.closure { border-top-color: var(--red); }
 .lg.chp, .lg.pems, .lg.city, .lg.truck { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--amber); }
 .lg.pems { background: #9fd7ff; }
 .lg.city { width: 8px; height: 8px; background: #e6f1f6; }
-.lg.truck { border-radius: 3px; background: linear-gradient(90deg, #f4f7f9 65%, #2f7de1 65%); }
+.lg.truck { width: 12px; height: 12px; border-radius: 50%; background: #2f7de1; box-shadow: 0 0 0 2px #ffffff inset; }
 .map-note-text { color: var(--muted); font-size: 0.72rem; margin: 6px 0 0; }
 .timeline .tick b { color: inherit; opacity: 0.7; margin-right: 2px; }
-.report.pems circle { fill: #9fd7ff; }
+.report.pems circle:not(.pulse), .report.pems rect { fill: #9fd7ff; }
 .report .pulse { fill: none; stroke: var(--amber); stroke-width: 2; animation: pulse 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes pulse { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(1.6); } }
 .truck { transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
-.truck-halo { fill: rgba(255, 255, 255, 0.1); stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; }
-.trailer { fill: #f4f7f9; }
-.cab { fill: #2f7de1; }
-.truck-label { fill: #ffffff; font-size: 13px; font-weight: 700; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
-.shield { fill: #c3d6df; font-size: 13px; font-weight: 800; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
+.truck-pin { fill: #2f7de1; stroke: #ffffff; stroke-width: 2; }
+.truck-glyph rect, .truck-glyph path { fill: #ffffff; }
+.truck-glyph circle { fill: #ffffff; stroke: #2f7de1; stroke-width: 1; }
+.truck-label { fill: #ffffff; font-size: 14px; font-weight: 700; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
+.shield { fill: #c3d6df; font-size: 15px; font-weight: 800; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
 .sr99-shield { fill: var(--accent); }
 .map-note { fill: var(--muted); font-size: 10px; }
 .closure-label line { stroke: var(--amber); stroke-width: 1.5; }
 .closure-label.locked line { stroke: var(--red); }
-.closure-label text { fill: var(--amber); font-size: 12px; font-weight: 800; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
+.closure-label text { fill: var(--amber); font-size: 13.5px; font-weight: 800; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
 .closure-label.locked text { fill: var(--red); }
-.closure-label text.sub { fill: #c3d6df; font-size: 10.5px; font-weight: 600; }
+.closure-label text.sub { fill: #c3d6df; font-size: 11.5px; font-weight: 600; }
 
 /* ---- charts ---- */
 .chart-figure { margin: 8px 0; }
@@ -270,8 +270,8 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
   /* Replay: wider map column; map on the left, legend beside it, so the map can be taller. */
   .screen-3 .grid.two { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
   .screen-3 .map-figure { display: flex; gap: 16px; align-items: flex-start; }
-  /* Height follows the window (viewBox is 3:4); width leaves at least 220px for the legend. */
-  .screen-3 .map-figure > svg { flex: 0 0 auto; width: min(max(225px, calc((100vh - 305px) * 0.75)), calc(100% - 236px)); height: auto; max-height: none; }
+  /* Height follows the window (viewBox is 460:560); width leaves at least 220px for the legend. */
+  .screen-3 .map-figure > svg { flex: 0 0 auto; width: min(max(225px, calc((100vh - 305px) * 0.82)), calc(100% - 236px)); height: auto; max-height: none; }
   .screen-3 .map-side { flex: 1 1 0; min-width: 0; }
   .screen-3 .map-legend { flex-direction: column; gap: 8px; margin: 2px 0 0; }
   .screen-3 .map-legend, .screen-3 .map-note-text { font-size: 0.84rem; line-height: 1.4; }
@@ -279,3 +279,9 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
   .screen-3 .report-summary { font-size: 1.1rem; }
   .screen-3 .panel .note { font-size: 0.82rem; }
 }
+
+/* ---- replay: one "About this replay" box instead of repeating caveats on every step ---- */
+.about-replay { margin-top: 12px; font-size: 0.82rem; color: var(--muted); }
+.about-replay summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+.about-replay ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.report-source { color: var(--muted); font-size: 0.82rem; margin: 2px 0 0; }

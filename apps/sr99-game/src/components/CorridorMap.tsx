@@ -18,16 +18,31 @@ export interface MapProps {
   caption?: string;
   /** Zoomed inset of the closure area with labelled markers (default: when steps are shown). */
   showDetail?: boolean;
+  /** Show the "Steps 3-8 share one CHP log" note under the legend (the replay shows it once elsewhere). */
+  logNote?: boolean;
 }
 
 function badgeText(steps: number[]): string {
   return steps.length === 1 ? String(steps[0]) : `${steps[0]}–${steps[steps.length - 1]}`;
 }
 
+/** Step-number marker: a circle for one step, a pill for a range such as 3–7. */
+function Badge({ cx, cy, steps }: { cx: number; cy: number; steps: number[] }) {
+  const t = badgeText(steps);
+  return (
+    <>
+      {steps.length > 1
+        ? <rect x={cx - 15} y={cy - 10} width={30} height={20} rx={10} />
+        : <circle cx={cx} cy={cy} r={10} />}
+      <text x={cx} y={cy + 4} textAnchor="middle" className="badge">{t}</text>
+    </>
+  );
+}
+
 /** Zoomed inset of the Lodi-Acampo closure area, where the report markers separate. */
 function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: string; place: string; steps: number[] }[]; current: number; state: string }) {
   const { map } = SCENARIO;
-  const X = 8, Y = 300, IW = 150, IH = 220;
+  const X = 4, Y = 300, IW = 174, IH = 220;
   const sub = sliceBetween(map.sr99, 265.6, 271.2);
   const p = fitProjection(sub, IW, IH - 24, 30);
   const at = (m: number) => p.project(pointAtMeasure(map.sr99, m));
@@ -36,7 +51,8 @@ function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: st
     <g className="detail" transform={`translate(${X}, ${Y})`}>
       <rect width={IW} height={IH} rx={8} className="detail-bg" />
       <text x={8} y={15} className="detail-title">Closure area (zoomed)</text>
-      <g transform="translate(0, 22)">
+      {/* Shift the road right of centre so labels on its left (e.g. Woodbridge Rd) stay inside. */}
+      <g transform="translate(30, 22)">
       <path d={pathD(sub, p)} className="road sr99-casing" />
       <path d={pathD(sub, p)} className="road sr99" />
       {state !== 'hidden' && <path d={pathD(span, p)} className={`detail-span ${state}`} />}
@@ -51,8 +67,7 @@ function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: st
         return (
           <g key={g.abs_pm} className={`report ${g.kind} ${on ? 'current' : ''}`}>
             <line x1={x} y1={y} x2={x + dx} y2={y} className="leader" />
-            <circle cx={x + dx} cy={y} r={8} />
-            <text x={x + dx} y={y + 3} textAnchor="middle" className="badge">{badgeText(g.steps)}</text>
+            <Badge cx={x + dx} cy={y} steps={g.steps} />
           </g>
         );
       })}
@@ -61,8 +76,11 @@ function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: st
   );
 }
 
-const W = 420;
+const W = 460;
 const H = 560;
+/** Roads are fitted to a 420-wide frame and shifted right, leaving room on the left for the inset. */
+const FIT_W = 420;
+const SHIFT_X = W - FIT_W;
 
 export function CorridorMap({
   revealedStep = -1,
@@ -73,10 +91,16 @@ export function CorridorMap({
   highlightI5 = false,
   caption,
   showDetail = revealedStep >= 0,
+  logNote = true,
 }: MapProps) {
   const { map, replay } = SCENARIO;
-  const proj = useMemo(
-    () => fitProjection([...map.sr99.coordinates, ...map.i5.coordinates], W, H, 28),
+  const proj = useMemo(() => {
+    const p = fitProjection([...map.sr99.coordinates, ...map.i5.coordinates], FIT_W, H, 28);
+    return { ...p, width: W, project: (c: [number, number]): [number, number] => {
+      const [x, y] = p.project(c);
+      return [x + SHIFT_X, y];
+    } };
+  },
     [map],
   );
   const sr99 = useMemo(() => pathD(map.sr99.coordinates, proj), [map, proj]);
@@ -155,7 +179,7 @@ export function CorridorMap({
           return (
             <g className="zoom-box">
               <rect x={bx} y={by} width={Math.abs(x2 - x1) + 18} height={Math.abs(y2 - y1) + 8} rx={4} />
-              <line x1={bx} y1={by + Math.abs(y2 - y1) + 8} x2={148} y2={300} />
+              <line x1={bx} y1={by + Math.abs(y2 - y1) + 8} x2={150} y2={300} />
             </g>
           );
         })()}
@@ -167,8 +191,7 @@ export function CorridorMap({
             <g key={g.abs_pm} className={`report ${g.kind} ${current ? 'current' : ''}`}>
               {current && <circle cx={x + dx} cy={y} r={16} className="pulse" />}
               <line x1={x} y1={y} x2={x + dx} y2={y} className="leader" />
-              <circle cx={x + dx} cy={y} r={9} />
-              <text x={x + dx} y={y + 3.5} textAnchor="middle" className="badge">{badgeText(g.steps)}</text>
+              <Badge cx={x + dx} cy={y} steps={g.steps} />
             </g>
           );
         })}
@@ -176,10 +199,17 @@ export function CorridorMap({
 
         {truckXY && (
           <g className="truck" style={{ transform: `translate(${truckXY[0]}px, ${truckXY[1]}px)` }}>
-            <circle r={13} className="truck-halo" />
-            <rect x={-9} y={-6} width={13} height={12} rx={2} className="trailer" />
-            <rect x={4} y={-5} width={6} height={10} rx={1.5} className="cab" />
-            {truckStatus && <text x={16} y={4} className="truck-label">{truckStatus}</text>}
+            <circle r={12} className="truck-pin" />
+            <g className="truck-glyph">
+              <rect x={-7} y={-5} width={8.5} height={7} rx={1} />
+              <path d="M2.5 -2.5h2.8l2.2 2.6v2.4h-5z" />
+              <circle cx={-4} cy={3.6} r={1.7} />
+              <circle cx={4.2} cy={3.6} r={1.7} />
+            </g>
+            {/* Near the right edge, put the label on the left so it isn't cut off. */}
+            {truckStatus && (truckXY[0] > W - 140
+              ? <text x={-17} y={5} textAnchor="end" className="truck-label">{truckStatus}</text>
+              : <text x={17} y={5} className="truck-label">{truckStatus}</text>)}
           </g>
         )}
 
@@ -217,7 +247,7 @@ export function CorridorMap({
         {truckMeasure !== null && <li><i className="lg truck" />Simulated truck</li>}
         <li><i className="lg city" />City</li>
       </ul>
-      {revealedStep >= 2 && (
+      {logNote && revealedStep >= 2 && (
         <p className="map-note-text">
           Steps 3–8 are entries in one CHP incident log, mapped at that incident's reported location.
           The places they name (Turner Rd, Beckman Rd, Mokelumne River) are in the entry text.
