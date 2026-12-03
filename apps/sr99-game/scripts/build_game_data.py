@@ -210,6 +210,7 @@ def main():
             "data/raw/sr99_jan2023/truck_aadt_sr99_2021-2024.csv",
             "Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv",
             "Caltrans SHN Postmiles Tenth (gisdata.dot.ca.gov), SR-99 and I-5 geometry",
+            "Mokelumne River: © OpenStreetMap contributors (ODbL 1.0), openstreetmap.org/copyright",
         ],
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
