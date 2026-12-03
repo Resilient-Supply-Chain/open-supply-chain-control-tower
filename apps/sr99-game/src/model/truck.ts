@@ -36,6 +36,16 @@ export function truckAt(choice: InitialChoice, isoTime: string, atLock: boolean)
   };
 }
 
+/**
+ * The truck's place on its whole trip up SR-99 (absolute postmile; below 0 means still on I-5,
+ * south of where SR-99 begins). Same rule as truckAt, without clipping to the map window.
+ */
+export function tripMeasure(choice: InitialChoice, isoTime: string): number {
+  if (choice !== 'proceed') return TRUCK.stagingMeasure;
+  const minutesBefore = TRUCK.passageMinutes - minutesOfDay(isoTime);
+  return Math.min(TRUCK.holdMeasure, TRUCK.passageMeasure - (minutesBefore * TRUCK.cruiseMph) / 60);
+}
+
 /** Where the truck ends up for each outcome, for the debrief map. */
 export function truckForOutcome(outcome: OutcomeId): { measure: number; onI5: boolean } {
   switch (outcome) {

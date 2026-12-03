@@ -36,7 +36,7 @@ export const SIMULATION = {
   planningClock: '07:30',
   plannedPassageClock: '15:30',
   cargoReferenceUsd: 10_000,
-  alternateFeasibleDefault: false,
+  alternateFeasibleDefault: true,
 } as const;
 
 export const SCORING = {

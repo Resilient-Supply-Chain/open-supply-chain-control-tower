@@ -3,7 +3,7 @@
  * needs no map service, token or network and works offline. Shows the closure, the replay
  * report locations and the simulated truck.
  */
-import { useMemo } from 'react';
+import { useMemo, type KeyboardEvent } from 'react';
 import { SCENARIO } from '../data/scenario';
 import river from '../data/mokelumne.json';
 import { fitProjection, pathD, pointAtMeasure, sliceBetween } from '../model/geo';
@@ -25,6 +25,27 @@ export interface MapProps {
   trailFrom?: number | null;
   /** The road ahead of the truck is closed: ring the truck in red. */
   truckAlert?: boolean;
+  /** Makes report markers clickable; called with the 0-based replay step to show. */
+  onSelectStep?: (step: number) => void;
+}
+
+type Group = { abs_pm: number; kind: string; place: string; steps: number[] };
+
+/**
+ * Props that make a report marker act as a button: click or Enter shows that report. A marker
+ * that groups several steps cycles through them, starting from the newest.
+ */
+function markerProps(g: Group, current: number, onSelect?: (step: number) => void) {
+  if (!onSelect) return {};
+  const i = g.steps.indexOf(current);
+  const next = i > 0 ? g.steps[i - 1] : g.steps[g.steps.length - 1];
+  const go = () => onSelect(next - 1);
+  const label = g.steps.length > 1 ? `steps ${g.steps[0]} to ${g.steps[g.steps.length - 1]}` : `step ${g.steps[0]}`;
+  return {
+    role: 'button', tabIndex: 0, 'aria-label': `Show ${label}: ${g.place}`,
+    onClick: go,
+    onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } },
+  };
 }
 
 function badgeText(steps: number[]): string {
@@ -45,7 +66,7 @@ function Badge({ cx, cy, steps }: { cx: number; cy: number; steps: number[] }) {
 }
 
 /** The simulated truck: a round pin with a side-view truck, used on the map and in the legend. */
-function TruckIcon() {
+export function TruckIcon() {
   return (
     <>
       <circle r={13} className="truck-pin" />
@@ -95,7 +116,7 @@ export function spreadLabels(targets: number[], heights: number[], min: number, 
 const RIVER = river.coordinates as [number, number][];
 
 /** Zoomed inset of the Lodi-Acampo closure area, where the report markers separate. */
-function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: string; place: string; steps: number[] }[]; current: number; state: string }) {
+function Detail({ groups, current, state, onSelect }: { groups: Group[]; current: number; state: string; onSelect?: (step: number) => void }) {
   const { map } = SCENARIO;
   const X = 4, Y = 300, IW = 174, IH = 220;
   const sub = sliceBetween(map.sr99, 265.6, 271.2);
@@ -141,7 +162,9 @@ function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: st
         const on = g.steps.includes(current);
         const dx = g.kind === 'pems' ? 40 : 18;
         return (
-          <g key={g.abs_pm} className={`report ${g.kind} ${on ? 'current' : ''}`}>
+          <g key={g.abs_pm} className={`report ${g.kind} ${on ? 'current' : ''} ${onSelect ? 'clickable' : ''}`}
+            {...markerProps(g, current, onSelect)}>
+            <title>{`${g.place} · ${g.steps.length > 1 ? 'steps' : 'step'} ${g.steps.join(', ')}`}</title>
             <line x1={x} y1={y} x2={x + dx} y2={y} className="leader" />
             <Badge cx={x + dx} cy={y} steps={g.steps} />
           </g>
@@ -170,6 +193,7 @@ export function CorridorMap({
   logNote = true,
   trailFrom = null,
   truckAlert = false,
+  onSelectStep,
 }: MapProps) {
   const { map, replay } = SCENARIO;
   const proj = useMemo(() => {
@@ -191,7 +215,7 @@ export function CorridorMap({
   // Revealed steps grouped by mapped location. Steps 3-8 share one CHP incident, which has a
   // single reported location, so they appear as one numbered marker rather than invented points.
   const groups = useMemo(() => {
-    const byPm = new Map<number, { abs_pm: number; kind: string; place: string; steps: number[] }>();
+    const byPm = new Map<number, Group>();
     replay.slice(0, revealedStep + 1).forEach((st, i) => {
       const g = byPm.get(st.abs_pm) ?? { abs_pm: st.abs_pm, kind: st.kind, place: st.place, steps: [] };
       g.steps.push(i + 1);
@@ -272,7 +296,9 @@ export function CorridorMap({
           const current = g.steps.includes(revealedStep + 1);
           const dx = g.kind === 'pems' ? 14 : -14;
           return (
-            <g key={g.abs_pm} className={`report ${g.kind} ${current ? 'current' : ''}`}>
+            <g key={g.abs_pm} className={`report ${g.kind} ${current ? 'current' : ''} ${onSelectStep ? 'clickable' : ''}`}
+              {...markerProps(g, revealedStep + 1, onSelectStep)}>
+              <title>{`${g.place} · ${g.steps.length > 1 ? 'steps' : 'step'} ${g.steps.join(', ')}`}</title>
               {current && <circle cx={x + dx} cy={y} r={16} className="pulse" />}
               <line x1={x} y1={y} x2={x + dx} y2={y} className="leader" />
               <Badge cx={x + dx} cy={y} steps={g.steps} />
@@ -285,7 +311,7 @@ export function CorridorMap({
           const [x, y] = proj.project(RIVER[RIVER.length - 1]);
           return <text x={x - 6} y={y + 4} textAnchor="end" className="river-label">Mokelumne River</text>;
         })()}
-        {showDetail && groups.length > 0 && <Detail groups={groups} current={revealedStep + 1} state={closureState} />}
+        {showDetail && groups.length > 0 && <Detail groups={groups} current={revealedStep + 1} state={closureState} onSelect={onSelectStep} />}
 
         {truckXY && (
           <g className={`truck ${truckAlert ? 'closure-ahead' : ''}`} style={{ transform: `translate(${truckXY[0]}px, ${truckXY[1]}px)` }}>

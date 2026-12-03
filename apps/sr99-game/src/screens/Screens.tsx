@@ -1,9 +1,10 @@
 /** The five screens. Each is a plain component driven by the reducer's state and dispatch. */
-import type { Dispatch } from 'react';
+import { useEffect, useState, type Dispatch } from 'react';
 import { createPortal } from 'react-dom';
 import { CorridorMap } from '../components/CorridorMap';
 import { CountUp, DecisionClock, OutcomeStamp, RunPair, ScoreBar, WeatherScene } from '../components/Fun';
 import { HourChart } from '../components/HourChart';
+import { TripStrip } from '../components/TripStrip';
 import { Objectives } from '../components/Objectives';
 import { SCENARIO, type HourObs } from '../data/scenario';
 import {
@@ -12,7 +13,7 @@ import {
 } from '../model/design';
 import { comparisonRun, newRunId, type Action, type GameState } from '../model/game';
 import { score, subScores } from '../model/score';
-import { TRUCK, truckAt, truckForOutcome } from '../model/truck';
+import { TRUCK, tripMeasure, truckAt, truckForOutcome } from '../model/truck';
 
 type P = { s: GameState; dispatch: Dispatch<Action> };
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -158,6 +159,15 @@ export function Replay({ s, dispatch }: P) {
   const choice = s.choice!;
   const pose = truckAt(choice, e.time, locked);
   const chosen = INITIAL_CHOICES.find((c) => c.id === choice)!;
+  // Play: step through the reports on a timer so the truck drives on its own; stops at the closure.
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    if (locked) { setPlaying(false); return; }
+    const t = setTimeout(() => dispatch({ type: 'seek', step: s.step + 1 }), 2400);
+    return () => clearTimeout(t);
+  }, [playing, locked, s.step, dispatch]);
+  const seek = (step: number) => { setPlaying(false); dispatch({ type: 'seek', step }); };
   // At the closure the truck on SR-99 has the closed road ahead of it.
   const closureAhead = locked && choice === 'proceed';
   const statusText = pose.status === 'staged'
@@ -171,7 +181,7 @@ export function Replay({ s, dispatch }: P) {
           {steps.map((x, i) => (
             <button key={x.id} role="tab" aria-selected={i === s.step}
               className={`tick ${i === s.step ? 'active' : ''} ${i < s.step ? 'past' : ''} ${x.kind}`}
-              onClick={() => dispatch({ type: 'seek', step: i })}><b>{i + 1}</b> {hhmm(x.time)}</button>
+              onClick={() => seek(i)}><b>{i + 1}</b> {hhmm(x.time)}</button>
           ))}
         </div>
         <CorridorMap
@@ -183,6 +193,7 @@ export function Replay({ s, dispatch }: P) {
           logNote={false}
           trailFrom={TRUCK.sliceStart}
           truckAlert={closureAhead}
+          onSelectStep={seek}
         />
         <h3 className="report-summary">{e.summary}</h3>
         <p className="report-source">
@@ -195,10 +206,20 @@ export function Replay({ s, dispatch }: P) {
         <div className="eyebrow">Your plan</div>
         <h2>{chosen.label}</h2>
         <div className="row">
-          {s.step > 0 && <button onClick={() => dispatch({ type: 'seek', step: s.step - 1 })}>← Previous</button>}
-          {!locked && <button className="primary" onClick={() => dispatch({ type: 'seek', step: s.step + 1 })}>Next update →</button>}
-          {!locked && <button onClick={() => dispatch({ type: 'seek', step: steps.length - 1 })}>Skip to the {hhmm(steps[steps.length - 1].time)} closure</button>}
+          {s.step > 0 && <button onClick={() => seek(s.step - 1)}>← Previous</button>}
+          {!locked && <button className="primary" onClick={() => seek(s.step + 1)}>Next update →</button>}
+          {!locked && (
+            <button className="play-btn" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
+              {playing ? '❚❚ Pause' : '▶ Play'}
+            </button>
+          )}
+          {!locked && <button onClick={() => seek(steps.length - 1)}>Skip to the {hhmm(steps[steps.length - 1].time)} closure</button>}
         </div>
+        {/* At the closure the truck is on the map above and the decision needs the room. */}
+        {!locked && (
+          <TripStrip measure={tripMeasure(choice, e.time)} staged={choice !== 'proceed'}
+            closureState={s.step >= 2 ? 'developing' : 'hidden'} />
+        )}
         {locked && (
           <>
             <div className="alert" id="decision">
@@ -227,9 +248,9 @@ export function Replay({ s, dispatch }: P) {
       </section>
       {createPortal(<nav className="replay-bar" aria-label="Replay controls">
         <span className="bar-clock">{hhmm(e.time)} · {s.step + 1}/{steps.length}</span>
-        {s.step > 0 && <button onClick={() => dispatch({ type: 'seek', step: s.step - 1 })} aria-label="Previous update">←</button>}
-        {!locked && <button className="primary" onClick={() => dispatch({ type: 'seek', step: s.step + 1 })}>Next →</button>}
-        {!locked && <button onClick={() => dispatch({ type: 'seek', step: steps.length - 1 })}>Skip to {hhmm(steps[steps.length - 1].time)}</button>}
+        {s.step > 0 && <button onClick={() => seek(s.step - 1)} aria-label="Previous update">←</button>}
+        {!locked && <button className="primary" onClick={() => seek(s.step + 1)}>Next →</button>}
+        {!locked && <button onClick={() => seek(steps.length - 1)}>Skip to {hhmm(steps[steps.length - 1].time)}</button>}
         {locked && (
           <button className="primary"
             onClick={() => document.getElementById('decision')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>

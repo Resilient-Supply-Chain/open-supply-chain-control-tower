@@ -11,7 +11,7 @@ import {
 import { score, subScores } from './score';
 import { comparisonRun, freshState, makeReducer, type GameState } from './game';
 import { fitProjection, minutesOfDay, pointAtMeasure, sliceBetween } from './geo';
-import { truckAt, truckForOutcome, TRUCK } from './truck';
+import { tripMeasure, truckAt, truckForOutcome, TRUCK } from './truck';
 import { SCENARIO } from '../data/scenario';
 
 const STEPS = SCENARIO.replay.length;
@@ -193,5 +193,14 @@ describe('geometry and truck placement', () => {
   });
   it('keeps staged trucks at the staging point', () => {
     expect(truckAt('stage', '2023-01-16T15:11:00', true).measure).toBe(TRUCK.stagingMeasure);
+  });
+  it('moves a proceeding truck north at every replay step on the trip strip', () => {
+    const m = SCENARIO.replay.map((st) => tripMeasure('proceed', st.time));
+    for (let i = 1; i < m.length; i++) expect(m[i]).toBeGreaterThanOrEqual(m[i - 1]);
+    expect(m[m.length - 1]).toBeLessThan(SCENARIO.map.closure_span.begin_abs_pm);
+    // Wherever the map shows the truck, the strip agrees.
+    SCENARIO.replay.forEach((st, i) => {
+      if (m[i] >= TRUCK.sliceStart) expect(truckAt('proceed', st.time, false).measure).toBeCloseTo(m[i], 6);
+    });
   });
 });
