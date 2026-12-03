@@ -7,6 +7,7 @@
   --muted: #93aebd;
   --accent: #35c2e0;
   --amber: #f2a93b;
+  --red: #ff5a52; /* the closure only */
   --radius: 14px;
   /* One type scale and two weights for the whole game (Dec 3 review). */
   --fs-xs: 0.75rem;
@@ -82,7 +83,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .choice .key { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-weight: 600; background: rgba(53, 194, 224, 0.16); color: var(--accent); }
 .choice-text { display: grid; gap: 2px; }
 .choice-text small { color: var(--muted); font-size: var(--fs-sm); }
-.choice:disabled .key { background: rgba(242, 169, 59, 0.16); color: var(--amber); }
+.choice:disabled .key { background: rgba(255, 90, 82, 0.16); color: var(--red); }
 
 /* ---- OACT evidence card ---- */
 .evidence { margin: 10px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(242, 169, 59, 0.5); background: linear-gradient(135deg, rgba(242, 169, 59, 0.14), rgba(242, 169, 59, 0.03)); animation: glowIn 0.8s ease both; }
@@ -94,8 +95,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .drivers { display: flex; flex-wrap: wrap; gap: 6px; }
 .stats { padding-left: 18px; line-height: 1.5; margin: 8px 0; font-size: var(--fs-sm); }
 .stats b { color: var(--amber); }
-.alert { margin: 10px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(242, 169, 59, 0.6); background: rgba(242, 169, 59, 0.12); animation: shake 0.5s ease both; }
-.alert h3 { margin-top: 0; color: var(--amber); }
+.alert { margin: 10px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255, 90, 82, 0.6); background: rgba(255, 90, 82, 0.12); animation: shake 0.5s ease both; }
+.alert h3 { margin-top: 0; color: var(--red); }
 @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 
 /* ---- timeline ---- */
@@ -121,7 +122,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .road.sr99 { stroke: var(--accent); stroke-width: 5; }
 .closure { fill: none; stroke-width: 9; stroke-linecap: round; }
 .closure.developing { stroke: var(--amber); animation: blink 1.2s ease-in-out infinite; }
-.closure.locked { stroke: var(--amber); }
+.closure.locked { stroke: var(--red); }
 @keyframes blink { 50% { opacity: 0.45; } }
 .city circle { fill: #e6f1f6; }
 .city text { fill: #c3d6df; font-size: 14px; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
@@ -138,7 +139,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .map-legend li { display: flex; align-items: center; gap: 6px; }
 .lg { display: inline-block; width: 18px; height: 0; border-top: 4px solid var(--accent); }
 .lg.i5 { border-top: 3px solid #7d939f; }
-.lg.closure { border-top-color: var(--amber); }
+.lg.closure { border-top-color: var(--red); }
 .lg.chp, .lg.pems, .lg.city, .lg.truck { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--amber); }
 .lg.pems { background: #c9d3d9; }
 .lg.city { width: 8px; height: 8px; background: #e6f1f6; }
@@ -156,9 +157,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .shield { fill: #c3d6df; font-size: 14px; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
 .sr99-shield { fill: var(--accent); }
 .closure-label line { stroke: var(--amber); stroke-width: 1.5; }
-.closure-label.locked line { stroke: var(--amber); }
+.closure-label.locked line { stroke: var(--red); }
 .closure-label text { fill: var(--amber); font-size: 14px; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
-.closure-label.locked text { fill: var(--amber); }
+.closure-label.locked text { fill: var(--red); }
 .closure-label text.sub { fill: #c3d6df; font-size: 12px; font-weight: 600; }
 
 /* ---- charts ---- */
@@ -237,7 +238,7 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 
 .zoom-box rect { fill: none; stroke: #c3d6df; stroke-width: 1.2; stroke-dasharray: 3 3; }
 .zoom-box line { stroke: #c3d6df; stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
-.detail-span.locked { stroke: var(--amber); }
+.detail-span.locked { stroke: var(--red); }
 .lg.closure.developing { border-top-color: var(--amber); }
 
 /* ---- mission: decision-making objectives ---- */

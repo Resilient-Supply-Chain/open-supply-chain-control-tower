@@ -48,7 +48,6 @@ export function Mission({ s, dispatch }: P) {
   return (
     <div className="grid two">
       <section className="panel hero">
-        <div className="eyebrow">0 · Mission</div>
         <h1>{TEXT.title}</h1>
         <p className="lead">{TEXT.intro}</p>
         <Objectives />
@@ -85,7 +84,7 @@ export function Mission({ s, dispatch }: P) {
               onChange={(e) => dispatch({ type: 'setFeasible', feasible: e.target.checked })} />
             {' '}Pretend a safe alternate route (I-5) is open
           </label>
-          <p className="note">Off by default. Keep the same setting across runs so they can be compared. This is a what-if, not I-5’s real status that day.</p>
+          <p className="note">A what-if, not I-5’s real status that day. Keep it the same across runs you compare.</p>
         </details>
         {s.history.length > 0 && (
           <button className="ghost" onClick={() => dispatch({ type: 'clearHistory' })}>Clear local runs ({s.history.length})</button>
@@ -99,7 +98,7 @@ export function StormContext({ dispatch }: P) {
   return (
     <div className="grid two">
       <section className="panel">
-        <div className="eyebrow">1 · Before the trip · January 14–15</div>
+        <div className="eyebrow">January 14–15</div>
         <h1>Storm after storm</h1>
         <div className="tile advisory">
           <h3>Regional weather outlook</h3>
@@ -122,7 +121,7 @@ export function Dispatch({ s, dispatch }: P) {
   return (
     <div className="grid two">
       <section className="panel">
-        <div className="eyebrow">2 · January 16 · {ampm(SIMULATION.planningClock)} (simulated planning time)</div>
+        <div className="eyebrow">January 16 · {ampm(SIMULATION.planningClock)}</div>
         <h1>What should your truck do?</h1>
         <div className="tile advisory">
           <h3>Regional weather advisory</h3>
@@ -167,7 +166,6 @@ export function Replay({ s, dispatch }: P) {
   return (
     <div className="grid two">
       <section className="panel">
-        <div className="eyebrow">3 · Replay · update {s.step + 1} of {steps.length} · point {s.step + 1} on the map</div>
         <h1><span className="clock">{hhmm(e.time)}</span> {e.place}</h1>
         <div className="timeline" role="tablist" aria-label="Replay checkpoints">
           {steps.map((x, i) => (
@@ -192,8 +190,7 @@ export function Replay({ s, dispatch }: P) {
         </p>
       </section>
       <section className="panel">
-        <div className="eyebrow">Your plan · locked in</div>
-        <p className="note">Step through the real road reports from that day and watch how your plan plays out.</p>
+        <div className="eyebrow">Your plan</div>
         <h2>{chosen.label}</h2>
         <div className="row">
           {s.step > 0 && <button onClick={() => dispatch({ type: 'seek', step: s.step - 1 })}>← Previous</button>}
@@ -254,7 +251,7 @@ export function Debrief({ s, dispatch }: P) {
   return (
     <>
       <section className="panel result">
-        <div className="eyebrow">4 · Debrief · your simulated result · {MODE_LABEL[s.mode]}</div>
+        <div className="eyebrow">Your result · {MODE_LABEL[s.mode]}</div>
         <h1>{o.label}</h1>
         <div className="tiles">
           <div className="tile big"><small>Resilience score · higher is better</small><b className="score">{score(o)}<span>/100</span></b></div>
@@ -277,7 +274,6 @@ export function Debrief({ s, dispatch }: P) {
                 <tr className="selected"><td data-label="Mode" className="card-title">{MODE_LABEL[s.mode]} · this run</td><td data-label="Outcome">{o.label}</td><td data-label="Score">{score(o)}</td></tr>
               </tbody>
             </table>
-            <p className="note">Two runs by the same player are not a scientific experiment.</p>
           </>
         )}
         <h3>How every possible ending scores</h3>
@@ -383,7 +379,6 @@ export function Debrief({ s, dispatch }: P) {
           <button className="primary" onClick={() => dispatch({ type: 'playAgain' })}>Play again in the other mode</button>
           <a className="button" href={DASHBOARD_URL} target="_blank" rel="noopener noreferrer">Back to the OACT dashboard</a>
         </div>
-        <p className="note">Keep the alternate-route setting the same when you compare the two modes.</p>
       </section>
     </>
   );
