@@ -142,10 +142,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .lg { display: inline-block; width: 18px; height: 0; border-top: 4px solid var(--accent); }
 .lg.i5 { border-top: 3px solid #7d939f; }
 .lg.closure { border-top-color: var(--red); }
-.lg.chp, .lg.pems, .lg.city, .lg.truck { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--amber); }
-.lg.pems { background: #c9d3d9; }
-.lg.city { width: 8px; height: 8px; background: #e6f1f6; }
-.lg.truck { width: 12px; height: 12px; border-radius: 50%; background: #e6f1f6; }
+.lg.city { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #e6f1f6; margin: 0 5px; }
+.lg-icon { width: 18px; height: 18px; flex: 0 0 auto; overflow: visible; }
 .map-note-text { color: var(--muted); font-size: var(--fs-xs); margin: 6px 0 0; }
 .timeline .tick b { color: inherit; opacity: 0.7; margin-right: 2px; }
 .report.pems circle:not(.pulse), .report.pems rect { fill: #c9d3d9; }
@@ -197,7 +195,9 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 .closing { text-align: center; }
 .closing .row { justify-content: center; }
 
-.disclaimer { margin-top: 14px; color: var(--muted); font-size: var(--fs-xs); line-height: 1.5; text-align: center; max-width: 900px; margin-left: auto; margin-right: auto; }
+.disclaimer { margin: 12px auto 0; color: var(--muted); font-size: 0.6875rem; line-height: 1.4; text-align: center; }
+/* One line wherever it fits; it wraps only on narrow screens. */
+@media (min-width: 1000px) { .disclaimer { white-space: nowrap; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

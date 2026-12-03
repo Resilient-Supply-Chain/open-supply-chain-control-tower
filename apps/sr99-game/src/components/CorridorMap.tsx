@@ -28,14 +28,32 @@ function badgeText(steps: number[]): string {
 }
 
 /** Step-number marker: a circle for one step, a pill for a range such as 3–7. */
-function Badge({ cx, cy, steps }: { cx: number; cy: number; steps: number[] }) {
+/** CHP reports are circles; PeMS sensors are rounded squares, so the two read apart at a glance. */
+function Badge({ cx, cy, steps, square = false }: { cx: number; cy: number; steps: number[]; square?: boolean }) {
   const t = badgeText(steps);
   return (
     <>
       {steps.length > 1
-        ? <rect x={cx - 15} y={cy - 10} width={30} height={20} rx={10} />
-        : <circle cx={cx} cy={cy} r={10} />}
+        ? <rect x={cx - 15} y={cy - 10} width={30} height={20} rx={square ? 4 : 10} />
+        : square
+          ? <rect x={cx - 9.5} y={cy - 9.5} width={19} height={19} rx={4} />
+          : <circle cx={cx} cy={cy} r={10} />}
       <text x={cx} y={cy + 4} textAnchor="middle" className="badge">{t}</text>
+    </>
+  );
+}
+
+/** The simulated truck: a round pin with a side-view truck, used on the map and in the legend. */
+function TruckIcon() {
+  return (
+    <>
+      <circle r={13} className="truck-pin" />
+      <g className="truck-glyph">
+        <rect x={-8.5} y={-6} width={10.5} height={9} rx={1.2} />
+        <path d="M3 -3h3.6l2.9 3.4v3.1H3z" />
+        <circle cx={-4.6} cy={4.4} r={2.3} />
+        <circle cx={5.2} cy={4.4} r={2.3} />
+      </g>
     </>
   );
 }
@@ -124,7 +142,7 @@ function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: st
         return (
           <g key={g.abs_pm} className={`report ${g.kind} ${on ? 'current' : ''}`}>
             <line x1={x} y1={y} x2={x + dx} y2={y} className="leader" />
-            <Badge cx={x + dx} cy={y} steps={g.steps} />
+            <Badge cx={x + dx} cy={y} steps={g.steps} square={g.kind === 'pems'} />
           </g>
         );
       })}
@@ -249,7 +267,7 @@ export function CorridorMap({
             <g key={g.abs_pm} className={`report ${g.kind} ${current ? 'current' : ''}`}>
               {current && <circle cx={x + dx} cy={y} r={16} className="pulse" />}
               <line x1={x} y1={y} x2={x + dx} y2={y} className="leader" />
-              <Badge cx={x + dx} cy={y} steps={g.steps} />
+              <Badge cx={x + dx} cy={y} steps={g.steps} square={g.kind === 'pems'} />
             </g>
           );
         })}
@@ -263,13 +281,7 @@ export function CorridorMap({
 
         {truckXY && (
           <g className="truck" style={{ transform: `translate(${truckXY[0]}px, ${truckXY[1]}px)` }}>
-            <circle r={12} className="truck-pin" />
-            <g className="truck-glyph">
-              <rect x={-7} y={-5} width={8.5} height={7} rx={1} />
-              <path d="M2.5 -2.5h2.8l2.2 2.6v2.4h-5z" />
-              <circle cx={-4} cy={3.6} r={1.7} />
-              <circle cx={4.2} cy={3.6} r={1.7} />
-            </g>
+            <TruckIcon />
             {/* Near the right edge, put the label on the left so it isn't cut off. */}
             {truckStatus && (truckXY[0] > W - 140
               ? <text x={-17} y={5} textAnchor="end" className="truck-label">{truckStatus}</text>
@@ -303,9 +315,17 @@ export function CorridorMap({
           <li><i className={`lg closure ${closureState}`} />
             {closureState === 'locked' ? 'Northbound lanes closed' : 'Closure developing'}, Turner–Peltier Rd</li>
         )}
-        {revealedStep >= 0 && <li><i className="lg chp" />CHP report, numbered by replay step</li>}
-        {revealedStep >= 1 && <li><i className="lg pems" />PeMS speed sensor</li>}
-        {truckMeasure !== null && <li><i className="lg truck" />Simulated truck</li>}
+        {revealedStep >= 0 && (
+          <li><svg className="lg-icon" viewBox="-11 -11 22 22" aria-hidden="true"><g className="report"><Badge cx={0} cy={0} steps={[1]} /></g></svg>
+            CHP report, numbered by replay step</li>
+        )}
+        {revealedStep >= 1 && (
+          <li><svg className="lg-icon" viewBox="-11 -11 22 22" aria-hidden="true"><g className="report pems"><Badge cx={0} cy={0} steps={[2]} square /></g></svg>
+            PeMS speed sensor</li>
+        )}
+        {truckMeasure !== null && (
+          <li><svg className="lg-icon" viewBox="-14 -14 28 28" aria-hidden="true"><TruckIcon /></svg>Simulated truck</li>
+        )}
         <li><i className="lg city" />City</li>
       </ul>
       {logNote && revealedStep >= 2 && (
