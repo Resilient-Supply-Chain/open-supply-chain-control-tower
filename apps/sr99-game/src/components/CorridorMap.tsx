@@ -21,6 +21,10 @@ export interface MapProps {
   showDetail?: boolean;
   /** Show the "Steps 3-8 share one CHP log" note under the legend (the replay shows it once elsewhere). */
   logNote?: boolean;
+  /** Draw the stretch of SR-99 the truck has covered, from this postmile to its current spot. */
+  trailFrom?: number | null;
+  /** The road ahead of the truck is closed: ring the truck in red. */
+  truckAlert?: boolean;
 }
 
 function badgeText(steps: number[]): string {
@@ -164,6 +168,8 @@ export function CorridorMap({
   caption,
   showDetail = revealedStep >= 0,
   logNote = true,
+  trailFrom = null,
+  truckAlert = false,
 }: MapProps) {
   const { map, replay } = SCENARIO;
   const proj = useMemo(() => {
@@ -193,6 +199,10 @@ export function CorridorMap({
     });
     return [...byPm.values()].sort((a, b) => b.abs_pm - a.abs_pm);
   }, [replay, revealedStep]);
+
+  const trail = trailFrom !== null && truckMeasure !== null && !truckOnI5 && truckMeasure - trailFrom > 0.2
+    ? pathD(sliceBetween(map.sr99, trailFrom, truckMeasure), proj)
+    : null;
 
   const truckXY = truckMeasure === null
     ? null
@@ -231,6 +241,7 @@ export function CorridorMap({
         <path d={sr99} className="road sr99-casing" />
         <path d={sr99} className="road sr99" />
 
+        {trail && <path key={trail} d={trail} className="truck-trail" />}
         {closureState !== 'hidden' && (
           <path d={closure} className={`closure ${closureState}`} filter="url(#glow)" />
         )}
@@ -277,7 +288,8 @@ export function CorridorMap({
         {showDetail && groups.length > 0 && <Detail groups={groups} current={revealedStep + 1} state={closureState} />}
 
         {truckXY && (
-          <g className="truck" style={{ transform: `translate(${truckXY[0]}px, ${truckXY[1]}px)` }}>
+          <g className={`truck ${truckAlert ? 'closure-ahead' : ''}`} style={{ transform: `translate(${truckXY[0]}px, ${truckXY[1]}px)` }}>
+            {truckAlert && <circle r={13} className="truck-ring" />}
             <TruckIcon />
             {/* Near the right edge, put the label on the left so it isn't cut off. */}
             {truckStatus && (truckXY[0] > W - 140

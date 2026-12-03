@@ -81,6 +81,16 @@ export const OUTCOMES: Record<OutcomeId, Outcome> = {
   },
 };
 
+/** The stamp shown on the debrief for each ending: a short title, an icon and a tone. */
+export const STAMPS: Record<OutcomeId, { title: string; icon: 'barrier' | 'shield' | 'fork'; tone: 'good' | 'warn' }> = {
+  proceed_hold: { title: 'Held up by the closure', icon: 'barrier', tone: 'warn' },
+  proceed_review_failed_hold: { title: 'Held up by the closure', icon: 'barrier', tone: 'warn' },
+  stage_hold: { title: 'Waited safely', icon: 'shield', tone: 'good' },
+  review_unavailable_stage: { title: 'Waited safely', icon: 'shield', tone: 'good' },
+  review_feasible: { title: 'Rerouted early', icon: 'fork', tone: 'good' },
+  proceed_divert_feasible: { title: 'Detoured late', icon: 'fork', tone: 'warn' },
+};
+
 export interface ChoiceText {
   id: string;
   key: '1' | '2' | '3';

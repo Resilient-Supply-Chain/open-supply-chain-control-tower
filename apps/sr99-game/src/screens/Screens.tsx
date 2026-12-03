@@ -2,6 +2,7 @@
 import type { Dispatch } from 'react';
 import { createPortal } from 'react-dom';
 import { CorridorMap } from '../components/CorridorMap';
+import { CountUp, DecisionClock, OutcomeStamp, RunPair, ScoreBar, WeatherScene } from '../components/Fun';
 import { HourChart } from '../components/HourChart';
 import { Objectives } from '../components/Objectives';
 import { SCENARIO, type HourObs } from '../data/scenario';
@@ -10,8 +11,8 @@ import {
   type ChoiceText, type OutcomeId,
 } from '../model/design';
 import { comparisonRun, newRunId, type Action, type GameState } from '../model/game';
-import { score } from '../model/score';
-import { truckAt, truckForOutcome } from '../model/truck';
+import { score, subScores } from '../model/score';
+import { TRUCK, truckAt, truckForOutcome } from '../model/truck';
 
 type P = { s: GameState; dispatch: Dispatch<Action> };
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -97,6 +98,7 @@ export function StormContext({ dispatch }: P) {
   return (
     <div className="grid two">
       <section className="panel">
+        <WeatherScene />
         <div className="eyebrow">January 14–15</div>
         <h1>Storm after storm</h1>
         <div className="tile advisory">
@@ -118,6 +120,7 @@ export function Dispatch({ s, dispatch }: P) {
       <section className="panel">
         <div className="eyebrow">January 16 · {ampm(SIMULATION.planningClock)}</div>
         <h1>What should your truck do?</h1>
+        <DecisionClock />
         <div className="tile advisory">
           <small>Regional weather advisory</small>
           {TEXT.baselineAdvisory}
@@ -155,9 +158,11 @@ export function Replay({ s, dispatch }: P) {
   const choice = s.choice!;
   const pose = truckAt(choice, e.time, locked);
   const chosen = INITIAL_CHOICES.find((c) => c.id === choice)!;
+  // At the closure the truck on SR-99 has the closed road ahead of it.
+  const closureAhead = locked && choice === 'proceed';
   const statusText = pose.status === 'staged'
     ? (choice === 'stage' ? 'Staged' : 'Staged · checking I-5')
-    : pose.offMapSouth ? 'En route (south)' : pose.status === 'approaching' ? 'Approaching' : 'En route';
+    : pose.offMapSouth ? 'En route (south)' : closureAhead ? 'Closure ahead' : 'En route';
   return (
     <div className="grid two">
       <section className="panel">
@@ -176,6 +181,8 @@ export function Replay({ s, dispatch }: P) {
           truckStatus={statusText}
           highlightI5={choice === 'review_alternate'}
           logNote={false}
+          trailFrom={TRUCK.sliceStart}
+          truckAlert={closureAhead}
         />
         <h3 className="report-summary">{e.summary}</h3>
         <p className="report-source">
@@ -238,6 +245,7 @@ export function Debrief({ s, dispatch }: P) {
   const id = s.outcome as OutcomeId;
   const o = OUTCOMES[id];
   const prev = comparisonRun(s);
+  const sub = subScores(o);
   const end = truckForOutcome(id);
   const w = SCENARIO.weather;
   const obs = SCENARIO.observations;
@@ -246,31 +254,30 @@ export function Debrief({ s, dispatch }: P) {
   return (
     <>
       <section className="panel result">
-        <div className="eyebrow">Your result · {MODE_LABEL[s.mode]}</div>
-        <h1>{o.label}</h1>
+        <div className="result-head">
+          <div>
+            <div className="eyebrow">Your result · {MODE_LABEL[s.mode]}</div>
+            <h1>{o.label}</h1>
+          </div>
+          <OutcomeStamp outcome={id} />
+        </div>
         <div className="tiles">
-          <div className="tile big"><small>Resilience score · higher is better</small><b className="score">{score(o)}<span>/100</span></b></div>
+          <div className="tile big"><small>Resilience score · higher is better</small><b className="score"><CountUp value={score(o)} /><span>/100</span></b></div>
           <div className="tile"><small>Extra cost</small><b>{money(o.incrementalCostUsd)}</b></div>
           <div className="tile"><small>Extra delay</small><b>{o.additionalDelayHours} h</b></div>
           <div className="tile"><small>Safety penalty · lower is better</small><b>{o.riskPenalty}/100</b></div>
+        </div>
+        <div className="score-bars">
+          <ScoreBar label="Safety" value={sub.safety} />
+          <ScoreBar label="Delay" value={sub.delay} />
+          <ScoreBar label="Cost" value={sub.cost} />
         </div>
         <p className="note">
           The score combines safety ({pct(SCORING.weights.safety)}), delay ({pct(SCORING.weights.delay)}) and
           cost ({pct(SCORING.weights.cost)}). These numbers are set by the game’s design; they are not real
           losses, travel times or accident odds.
         </p>
-        {prev && (
-          <>
-            <h3>Your two runs</h3>
-            <table className="cards">
-              <thead><tr><th>Mode</th><th>Outcome</th><th>Score</th></tr></thead>
-              <tbody>
-                <tr><td data-label="Mode" className="card-title">{MODE_LABEL[prev.mode]}</td><td data-label="Outcome">{OUTCOMES[prev.outcome].label}</td><td data-label="Score">{score(OUTCOMES[prev.outcome])}</td></tr>
-                <tr className="selected"><td data-label="Mode" className="card-title">{MODE_LABEL[s.mode]} · this run</td><td data-label="Outcome">{o.label}</td><td data-label="Score">{score(o)}</td></tr>
-              </tbody>
-            </table>
-          </>
-        )}
+        <RunPair mode={s.mode} outcome={id} other={prev?.outcome ?? null} />
         <h3>How every possible ending scores</h3>
         <p className="note">
           The game has six endings; {Object.values(OUTCOMES).filter((v) => isEligible(v, s.feasible)).length} of

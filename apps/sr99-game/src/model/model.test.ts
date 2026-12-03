@@ -8,7 +8,7 @@ import {
   type InitialChoice,
   type OutcomeId,
 } from './design';
-import { score } from './score';
+import { score, subScores } from './score';
 import { comparisonRun, freshState, makeReducer, type GameState } from './game';
 import { fitProjection, minutesOfDay, pointAtMeasure, sliceBetween } from './geo';
 import { truckAt, truckForOutcome, TRUCK } from './truck';
@@ -28,6 +28,11 @@ function play(mode: 'standard' | 'oact', feasible: boolean, choice: InitialChoic
 }
 
 describe('scoring', () => {
+  it.each(Object.entries(OUTCOMES))('%s sub-scores weight back to the total', (_, o) => {
+    const sub = subScores(o);
+    const total = 0.5 * sub.safety + 0.3 * sub.delay + 0.2 * sub.cost;
+    expect(Math.abs(total - score(o))).toBeLessThanOrEqual(1);
+  });
   it.each(Object.entries(OUTCOMES))('%s reproduces the v0.3 score', (_, o) => {
     expect(score(o)).toBe(o.v03Score);
   });

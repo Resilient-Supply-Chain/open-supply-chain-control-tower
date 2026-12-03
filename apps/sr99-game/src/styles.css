@@ -308,3 +308,78 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 /* Mission key facts: always one row of three; smaller values on phones. */
 .hero .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 480px) { .hero .tiles { gap: 6px; } .hero .tile { padding: 8px; } .hero .tile b { font-size: var(--fs-sm); white-space: nowrap; } }
+
+/* ---- game feel (Dec 3): storm scene, decision clock, truck trail, stamps, run pair ---- */
+/* Storm scene on the Weather page */
+.weather-scene { display: block; width: calc(100% + 36px); height: auto; max-height: 120px; margin: -16px -18px 14px; border-radius: var(--radius) var(--radius) 0 0; border-bottom: 1px solid var(--line); }
+.ws-cloud { fill: #2b465a; opacity: 0.95; animation: drift 14s ease-in-out infinite alternate; }
+.ws-cloud.b { fill: #33536a; animation-duration: 18s; animation-direction: alternate-reverse; }
+.ws-cloud.c { animation-duration: 16s; }
+@keyframes drift { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
+.ws-drop { stroke: rgba(170, 215, 240, 0.35); stroke-width: 1.2; }
+.ws-rain { animation: rain 0.7s linear infinite; }
+.ws-bolt { fill: var(--amber); opacity: 0; animation: bolt 6s linear infinite; }
+@keyframes bolt { 0%, 88%, 100% { opacity: 0; } 89%, 91% { opacity: 1; } 90% { opacity: 0.3; } }
+.ws-hills { fill: #0e2636; }
+.ws-water { fill: rgba(63, 143, 196, 0.45); animation: swell 3s ease-in-out infinite alternate; }
+@keyframes swell { from { transform: translate(0, 2px); } to { transform: translate(-15px, -1px); } }
+.ws-road { fill: #1b2f3d; }
+.ws-lane { stroke: #6f8a99; stroke-width: 1; stroke-dasharray: 10 8; }
+.ws-truck { animation: drive 16s linear infinite; }
+@keyframes drive { from { transform: translate(-40px, 96px); } to { transform: translate(640px, 96px); } }
+.ws-box, .ws-cab { fill: #e6f1f6; }
+.ws-wheel { fill: #0a1c2a; stroke: #e6f1f6; stroke-width: 1; }
+
+/* Decision clock on the Decide page */
+.decision-clock { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; }
+.decision-clock svg { flex: 0 0 46px; width: 46px; height: 46px; }
+.dc-face { fill: rgba(255, 255, 255, 0.04); stroke: var(--accent); stroke-width: 1.5; }
+.dc-tick { stroke: var(--muted); stroke-width: 1; }
+.dc-hour { stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; }
+.dc-min { stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+.dc-sec { stroke: var(--amber); stroke-width: 1; stroke-linecap: round; animation: sweep 6s steps(60) infinite; transform-origin: 0 0; }
+@keyframes sweep { to { transform: rotate(360deg); } }
+.dc-pin { fill: var(--amber); }
+.dc-text { flex: 1 1 auto; min-width: 0; }
+.dc-row { display: flex; justify-content: space-between; gap: 10px; font-size: var(--fs-sm); color: var(--muted); }
+.dc-row b { color: var(--ink); font-weight: 600; }
+.dc-bar { position: relative; height: 6px; margin: 6px 0 4px; border-radius: 999px; background: rgba(147, 174, 189, 0.25); overflow: hidden; }
+.dc-bar span { position: absolute; inset: 0 auto 0 0; width: 4%; border-radius: inherit; background: var(--amber); animation: tickbar 2.4s ease-in-out infinite alternate; }
+@keyframes tickbar { from { width: 2%; } to { width: 6%; } }
+.dc-text small { color: var(--muted); font-size: var(--fs-xs); }
+
+/* Replay: the road the truck has covered, and a red ring when the closure is ahead */
+.truck-trail { fill: none; stroke: #ffffff; stroke-width: 3.5; stroke-dasharray: 0.5 7; stroke-linecap: round; }
+.truck-ring { fill: none; stroke: var(--red); stroke-width: 2.5; animation: pulse 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.truck.closure-ahead .truck-pin { stroke: var(--red); }
+.truck.closure-ahead .truck-label { fill: var(--red); }
+
+/* Debrief: outcome stamp, objective bars */
+.result-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.stamp { --c: var(--accent); flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 3px double var(--c); border-radius: 12px; color: var(--c); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; font-size: var(--fs-sm); transform: rotate(-6deg); animation: stamp 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) 0.25s both; background: color-mix(in srgb, var(--c) 8%, transparent); }
+.stamp.warn { --c: var(--amber); }
+.stamp svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.stamp.small { font-size: var(--fs-xs); padding: 5px 10px; gap: 6px; border-width: 3px; animation-delay: 0.1s; }
+.stamp.small svg { width: 18px; height: 18px; }
+@keyframes stamp { from { opacity: 0; transform: rotate(-6deg) scale(2.2); } 60% { opacity: 1; transform: rotate(-6deg) scale(0.92); } to { opacity: 1; transform: rotate(-6deg) scale(1); } }
+.score-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 4px 0 10px; }
+.score-bar-head { display: flex; justify-content: space-between; font-size: var(--fs-sm); margin-bottom: 5px; }
+.score-bar-head b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.score-bar .objective-bar span { background: var(--accent); }
+@media (max-width: 600px) {
+  .result-head { flex-direction: column; align-items: flex-start; }
+  .score-bars { grid-template-columns: 1fr; gap: 8px; }
+}
+
+/* Debrief: the two modes side by side */
+.run-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.run-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+.run-card.current { border-color: var(--accent); background: rgba(53, 194, 224, 0.08); }
+.run-card.empty { border-style: dashed; justify-content: center; }
+.run-card small { color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.run-card .stamp { margin: 8px 0 8px 4px; }
+.run-score { font-size: var(--fs-xl); line-height: 1; color: var(--ink); }
+.run-score span { font-size: var(--fs-sm); color: var(--muted); }
+.run-label { font-size: var(--fs-sm); color: var(--muted); }
+.run-empty { color: var(--muted); font-size: var(--fs-sm); }
+@media (max-width: 480px) { .run-pair { grid-template-columns: 1fr; } }
