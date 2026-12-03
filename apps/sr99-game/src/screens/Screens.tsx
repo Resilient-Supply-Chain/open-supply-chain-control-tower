@@ -22,7 +22,7 @@ const ampm = (clock: string) => {
   const [h, m] = clock.split(':').map(Number);
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 };
-const MODE_LABEL = { standard: 'Standard information', oact: 'OACT enhanced' } as const;
+const MODE_LABEL = { standard: 'Standard Information Mode', oact: 'OACT Enhanced Mode' } as const;
 /** "100% observed all day", or the range across the day's 24 hours if it varied. */
 const coverage = (series: HourObs[]): string => {
   const v = series.map((o) => o.pct_observed);
@@ -50,7 +50,6 @@ export function Mission({ s, dispatch }: P) {
       <section className="panel hero">
         <h1>{TEXT.title}</h1>
         <p className="lead">{TEXT.intro}</p>
-        <Objectives />
         <h2 className="start-title">{TEXT.subtitle}</h2>
         <p className="start-sub">Tip: play once in each mode, then compare your results.</p>
         <div className="choices">
@@ -104,11 +103,8 @@ export function StormContext({ dispatch }: P) {
           <h3>Regional weather outlook</h3>
           Heavy rain and possibly hazardous conditions.
         </div>
-        <h3>Your goal</h3>
-        <p>
-          Get the truck through SR-99 this afternoon. Safety counts most
-          ({pct(SCORING.weights.safety)}), then delay ({pct(SCORING.weights.delay)}), then cost ({pct(SCORING.weights.cost)}).
-        </p>
+        <p className="lead">Your goal: get the truck through SR-99 this afternoon.</p>
+        <Objectives />
         <button className="primary" onClick={() => dispatch({ type: 'continue' })}>Next: make your decision →</button>
       </section>
       <section className="panel storm"><CorridorMap /></section>

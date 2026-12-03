@@ -297,3 +297,4 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 .detail-landmark-g.river .detail-leader { stroke: #8fd0ff; }
 .river { fill: none; stroke: #3f8fc4; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
 .river-label { fill: #8fd0ff; font-size: 12px; font-style: italic; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
+.objectives + button { margin-top: 16px; }

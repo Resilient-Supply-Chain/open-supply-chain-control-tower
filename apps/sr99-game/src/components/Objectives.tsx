@@ -27,7 +27,7 @@ export function Objectives() {
   return (
     <section className="objectives" aria-labelledby="objectives-title">
       <h2 id="objectives-title">Your decision-making objectives</h2>
-      <p className="objectives-sub">Balance safety, delivery time and additional transportation costs.</p>
+      <p className="objectives-sub">Balance safety, delivery time and additional transportation costs. {TEXT.objectivesNote}</p>
       <ul>
         {OBJECTIVES.map((o) => {
           const pct = Math.round(SCORING.weights[o.id] * 100);
@@ -48,10 +48,6 @@ export function Objectives() {
           );
         })}
       </ul>
-      <p className="objectives-note">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></svg>
-        <span>{TEXT.objectivesNote}</span>
-      </p>
     </section>
   );
 }
