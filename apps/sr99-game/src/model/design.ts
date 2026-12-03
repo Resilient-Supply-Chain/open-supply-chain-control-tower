@@ -49,10 +49,10 @@ export const SCORING = {
 
 /** The three scoring priorities as shown to the player; weights come from SCORING. */
 export const OBJECTIVES = [
-  { id: 'safety', label: 'Safety', text: 'Avoid unsafe travel conditions.' },
-  { id: 'delay', label: 'Delay', text: 'Minimize additional delivery time.' },
-  { id: 'cost', label: 'Cost', text: 'Minimize additional disruption costs.' },
-] as const satisfies readonly { id: keyof typeof SCORING.weights; label: string; text: string }[];
+  { id: 'safety', label: 'Safety' },
+  { id: 'delay', label: 'Delay' },
+  { id: 'cost', label: 'Cost' },
+] as const satisfies readonly { id: keyof typeof SCORING.weights; label: string }[];
 
 export const OUTCOMES: Record<OutcomeId, Outcome> = {
   proceed_hold: {
@@ -151,9 +151,7 @@ export const TEXT = {
   intro:
     'You are a freight dispatcher responsible for a shipment traveling northbound along SR-99 ' +
     'during severe weather conditions.',
-  objectivesNote:
-    'Your decisions will be evaluated using these illustrative priorities. Detailed simulated ' +
-    'outcomes and scores will be revealed in the final Debrief.',
+  objectivesNote: 'Scores are revealed in the final Debrief.',
   baselineAdvisory:
     'Heavy rain and hazardous conditions are possible. Check official road information before you dispatch.',
   oactCard: {

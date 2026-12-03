@@ -294,9 +294,6 @@ export function CorridorMap({
             </g>
           );
         })()}
-        <text x={W - 10} y={H - 10} textAnchor="end" className="map-note">
-          Caltrans road geometry · schematic, not for navigation
-        </text>
       </svg>
       <div className="map-side">
       <ul className="map-legend" aria-label="Map legend">

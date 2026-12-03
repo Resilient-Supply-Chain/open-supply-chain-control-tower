@@ -39,7 +39,6 @@ export function Objectives() {
                   <b>{o.label}</b>
                   <span className="objective-pct">{pct}%</span>
                 </div>
-                <small>{o.text}</small>
                 <div className="objective-bar" role="meter" aria-valuemin={0} aria-valuemax={100}
                   aria-valuenow={pct} aria-label={`${o.label} weight`}>
                   <span style={{ width: `${pct}%` }} />

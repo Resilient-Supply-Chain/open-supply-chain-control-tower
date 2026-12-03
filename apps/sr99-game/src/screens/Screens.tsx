@@ -53,7 +53,7 @@ export function Mission({ s, dispatch }: P) {
         <p className="lead">{TEXT.intro}</p>
         <Objectives />
         <h2 className="start-title">{TEXT.subtitle}</h2>
-        <p className="start-sub">Choose how much information you get. Tip: play once in each mode, then compare your results.</p>
+        <p className="start-sub">Tip: play once in each mode, then compare your results.</p>
         <div className="choices">
           {(['standard', 'oact'] as const).map((m, i) => (
             <button key={m} className="choice mode" data-key={String(i + 1)}

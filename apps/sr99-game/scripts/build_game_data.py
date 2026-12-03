@@ -44,7 +44,7 @@ REPLAY = [
     ("flood_report", 85509700, "Acampo–Peltier", "Flooding reported approaching the northbound highway"),
     ("closure_record", None, "Frontage Road", "Closure incident opened; extent not yet established"),
     ("shutdown_request", 85512166, "Mokelumne River area", "Officer requested to shut down northbound SR-99"),
-    ("ramp_restriction", 85512585, "Frontage Road", "Freeway reported open, off-ramp closed"),
+    ("ramp_restriction", 85512585, "Frontage Road", "Highway still open; only the Frontage Rd exit closed"),
     ("turner_ramp", 85514577, "Turner Road", "Turner Road on-ramp to northbound closed"),
     ("beckman_ramp", 85514795, "Beckman Road", "Beckman Road on-ramp to northbound closed"),
     ("lane_lock", 85515174, "Turner Road", "Northbound lanes reported closed at Turner"),

@@ -150,7 +150,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .truck-label { fill: #ffffff; font-size: 14px; font-weight: 700; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
 .shield { fill: #c3d6df; font-size: 15px; font-weight: 800; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
 .sr99-shield { fill: var(--accent); }
-.map-note { fill: var(--muted); font-size: 10px; }
 .closure-label line { stroke: var(--amber); stroke-width: 1.5; }
 .closure-label.locked line { stroke: var(--red); }
 .closure-label text { fill: var(--amber); font-size: 13.5px; font-weight: 800; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
