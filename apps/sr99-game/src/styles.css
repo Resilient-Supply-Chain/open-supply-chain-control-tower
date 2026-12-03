@@ -126,7 +126,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .detail-bg { fill: #071521; stroke: var(--line); }
 .detail-title { fill: var(--muted); font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; }
 .detail-span { fill: none; stroke: var(--amber); stroke-width: 6; stroke-linecap: round; opacity: 0.85; }
-.detail-landmark { fill: #c3d6df; font-size: 12px; font-weight: 600; paint-order: stroke; stroke: #071521; stroke-width: 3px; }
+.detail-landmark { fill: #c3d6df; font-size: 11.5px; font-weight: 600; paint-order: stroke; stroke: #071521; stroke-width: 3px; }
 .map-legend { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.74rem; color: var(--muted); }
 .map-legend li { display: flex; align-items: center; gap: 6px; }
 .lg { display: inline-block; width: 18px; height: 0; border-top: 4px solid var(--accent); }
@@ -285,3 +285,6 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 .about-replay summary { cursor: pointer; color: var(--ink); font-weight: 600; }
 .about-replay ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .report-source { color: var(--muted); font-size: 0.82rem; margin: 2px 0 0; }
+.detail-leader { stroke: #c3d6df; stroke-width: 0.8; opacity: 0.5; }
+.detail-landmark-g.river .detail-landmark { fill: #8fd0ff; font-style: italic; }
+.detail-landmark-g.river .detail-leader { stroke: #8fd0ff; }

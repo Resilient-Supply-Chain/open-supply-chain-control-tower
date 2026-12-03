@@ -6338,8 +6338,16 @@
     "abs_pm": 267.1
    },
    {
+    "name": "Beckman Rd",
+    "abs_pm": 267.3
+   },
+   {
     "name": "Frontage Rd",
     "abs_pm": 267.6
+   },
+   {
+    "name": "Mokelumne River",
+    "abs_pm": 267.8
    },
    {
     "name": "Woodbridge Rd",

@@ -39,6 +39,38 @@ function Badge({ cx, cy, steps }: { cx: number; cy: number; steps: number[] }) {
   );
 }
 
+const LINE_H = 13;
+
+/**
+ * Place labels next to their targets (y, top to bottom) without overlapping: neighbours that would
+ * collide are merged into a block centred on their targets' average. Returns each label's top y.
+ */
+export function spreadLabels(targets: number[], heights: number[], min: number, max: number): number[] {
+  let blocks = targets.map((t, i) => ({ idx: [i], h: heights[i], top: t - heights[i] / 2 }));
+  let merged = true;
+  while (merged) {
+    merged = false;
+    for (let i = 1; i < blocks.length; i++) {
+      const a = blocks[i - 1], b = blocks[i];
+      if (a.top + a.h > b.top) {
+        const idx = [...a.idx, ...b.idx];
+        const h = a.h + b.h;
+        const centre = idx.reduce((sum, k) => sum + targets[k], 0) / idx.length;
+        blocks.splice(i - 1, 2, { idx, h, top: centre - h / 2 });
+        merged = true;
+        break;
+      }
+    }
+  }
+  blocks = blocks.map((b) => ({ ...b, top: Math.min(Math.max(b.top, min), max - b.h) }));
+  const tops: number[] = [];
+  for (const b of blocks) {
+    let y = b.top;
+    for (const k of b.idx) { tops[k] = y; y += heights[k]; }
+  }
+  return tops;
+}
+
 /** Zoomed inset of the Lodi-Acampo closure area, where the report markers separate. */
 function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: string; place: string; steps: number[] }[]; current: number; state: string }) {
   const { map } = SCENARIO;
@@ -52,14 +84,31 @@ function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: st
       <rect width={IW} height={IH} rx={8} className="detail-bg" />
       <text x={8} y={15} className="detail-title">Closure area (zoomed)</text>
       {/* Shift the road right of centre so labels on its left (e.g. Woodbridge Rd) stay inside. */}
-      <g transform="translate(30, 22)">
+      <g transform="translate(32, 22)">
       <path d={pathD(sub, p)} className="road sr99-casing" />
       <path d={pathD(sub, p)} className="road sr99" />
       {state !== 'hidden' && <path d={pathD(span, p)} className={`detail-span ${state}`} />}
-      {map.landmarks.map((l) => {
-        const [x, y] = at(l.abs_pm);
-        return <text key={l.name} x={x - 6} y={y + 3} textAnchor="end" className="detail-landmark">{l.name}</text>;
-      })}
+      {(() => {
+        // Several named places sit within a mile of each other, so labels are spread out and
+        // joined to their exact spot by a short leader. Long names wrap onto two lines.
+        const items = map.landmarks
+          .map((l) => ({ name: l.name, xy: at(l.abs_pm), lines: l.name.length > 13 ? l.name.split(/ (?=\S+$)/) : [l.name] }))
+          .sort((a, b) => a.xy[1] - b.xy[1]);
+        const tops = spreadLabels(items.map((it) => it.xy[1]), items.map((it) => it.lines.length * LINE_H), 4, IH - 30);
+        return items.map((it, i) => {
+          const [x, y] = it.xy;
+          const mid = tops[i] + (it.lines.length * LINE_H) / 2;
+          const river = /River/.test(it.name);
+          return (
+            <g key={it.name} className={`detail-landmark-g ${river ? 'river' : ''}`}>
+              <line x1={x - 2} y1={y} x2={x - 9} y2={mid} className="detail-leader" />
+              <text x={x - 11} y={tops[i] + LINE_H - 3} textAnchor="end" className="detail-landmark">
+                {it.lines.map((t, j) => <tspan key={t} x={x - 11} dy={j === 0 ? 0 : LINE_H}>{t}</tspan>)}
+              </text>
+            </g>
+          );
+        });
+      })()}
       {groups.map((g) => {
         const [x, y] = at(g.abs_pm);
         const on = g.steps.includes(current);

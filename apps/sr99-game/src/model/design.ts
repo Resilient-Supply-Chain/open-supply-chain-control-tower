@@ -161,15 +161,10 @@ export const TEXT = {
     headline: 'Flood risk on this stretch may be higher than usual',
     drivers: ['Rain over recent days', 'Wet soil', 'Rivers and streams running high'],
     action: 'Suggested: rethink the passage time, find a safe place to wait, and check whether another route is open.',
-    note:
-      'Built from records dated before January 16. Whether this card could really have been ready ' +
-      'by 7:30 am is simulated, not verified. It is not a tested forecast.',
   },
   disclaimer:
     'Inspired by the ACCEL-RT / I-40 Trail decision-consequence method (Anthony Patire and team) and ' +
-    'written independently by OACT. Not an official PATH or Caltrans product, a tested forecast, a ' +
-    'navigation tool or a research study. Nothing is sent to a server: your progress and recent ' +
-    'results stay in this browser.',
+    'written independently by OACT. Not an official PATH or Caltrans product.',
   debriefQuestion:
     'What warning horizon, closure records and freight decision would be worth validating next?',
 };

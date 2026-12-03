@@ -79,10 +79,9 @@ export function Mission({ s, dispatch }: P) {
         </div>
         <p className="note">
           Your truck is carrying farm produce north through Lodi–Acampo on the afternoon of
-          January 16, 2023. The truck, its load and its schedule are made up; the road reports you’ll
-          see are real historical records.
+          January 16, 2023. The road reports you’ll see are real historical records.
         </p>
-        <p className="note">Nothing is sent anywhere and no names are collected. Shortcuts: press 1–3 to choose, Ctrl+Alt+R to restart.</p>
+        <p className="note">Shortcuts: press 1–3 to choose, Ctrl+Alt+R to restart.</p>
         <details className="facilitator">
           <summary>Advanced settings</summary>
           <label>
@@ -110,7 +109,6 @@ export function StormContext({ dispatch }: P) {
           <h3>Regional weather outlook</h3>
           Heavy rain and possibly hazardous conditions.
         </div>
-        <p className="note">Everyone sees this, in either mode. It is based on records from the time, not an exact forecast or road report.</p>
         <h3>Your goal</h3>
         <p>
           Get the truck through SR-99 this afternoon. Safety counts most
@@ -145,10 +143,8 @@ export function Dispatch({ s, dispatch }: P) {
               <li>Soil on January 15 was wetter than about <b>{Math.round(w.soil_moisture_pct_prior_window)}%</b> of county-days from December 1 to January 15 ({w.soil_moisture_prior_n} county-days compared)</li>
             </ul>
             <p>{TEXT.oactCard.action}</p>
-            <small>{TEXT.oactCard.note}</small>
           </div>
         )}
-        <p className="note">Both modes get the same three options, and the same rules decide how each one turns out.</p>
       </section>
       <section className="panel">
         <h2>Pick one strategy</h2>
