@@ -212,10 +212,6 @@ export function CorridorMap({
         <rect width={W} height={H} fill="url(#rain)" className="rain-layer" />
 
         <path d={pathD(RIVER, proj)} className="river" />
-        {(() => {
-          const [x, y] = proj.project([-121.175, 38.203]);
-          return <text x={x} y={y - 7} textAnchor="middle" className="river-label">Mokelumne River</text>;
-        })()}
         <path d={i5} className={`road i5 ${highlightI5 ? 'highlight' : ''}`} />
         <path d={sr99} className="road sr99-casing" />
         <path d={sr99} className="road sr99" />
@@ -257,6 +253,12 @@ export function CorridorMap({
             </g>
           );
         })}
+        {(() => {
+          // River name at the river's west end, in the open area west of I-5 (the closure area
+          // is already crowded), drawn above the roads so nothing covers it.
+          const [x, y] = proj.project(RIVER[RIVER.length - 1]);
+          return <text x={x - 6} y={y + 4} textAnchor="end" className="river-label">Mokelumne River</text>;
+        })()}
         {showDetail && groups.length > 0 && <Detail groups={groups} current={revealedStep + 1} state={closureState} />}
 
         {truckXY && (

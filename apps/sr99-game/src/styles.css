@@ -268,7 +268,7 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 
 /* ---- fit each screen in one laptop viewport (Dec 3 review) ---- */
 @media (min-width: 861px) {
-  .screen-0 .corridor-map { max-height: max(220px, calc(100vh - 430px)); }
+  .screen-0 .corridor-map { max-height: max(220px, calc(100vh - 345px)); }
   /* Replay: wider map column; map on the left, legend beside it, so the map can be taller. */
   .screen-3 .grid.two { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
   .screen-3 .map-figure { display: flex; gap: 16px; align-items: flex-start; }

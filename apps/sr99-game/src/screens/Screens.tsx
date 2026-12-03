@@ -71,19 +71,15 @@ export function Mission({ s, dispatch }: P) {
         </div>
       </section>
       <section className="panel">
-        <CorridorMap caption="SR-99 near Lodi–Acampo, San Joaquin County. You’ll see what happened after you decide." />
+        <CorridorMap caption="SR-99 near Lodi–Acampo, San Joaquin County. After you decide, you’ll replay the real road reports from that day." />
         <div className="tiles">
-          <div className="tile"><small>Your role</small><b>Freight dispatcher</b></div>
-          <div className="tile"><small>Load value</small><b>{money(SIMULATION.cargoReferenceUsd)}</b></div>
+          <div className="tile"><small>Date · afternoon</small><b>Jan 16, 2023</b></div>
+          <div className="tile"><small>Load · farm produce</small><b>{money(SIMULATION.cargoReferenceUsd)}</b></div>
           <div className="tile"><small>Play time</small><b>2–3 min</b></div>
         </div>
-        <p className="note">
-          Your truck is carrying farm produce north through Lodi–Acampo on the afternoon of
-          January 16, 2023. The road reports you’ll see are real historical records.
-        </p>
-        <p className="note">Shortcuts: press 1–3 to choose, Ctrl+Alt+R to restart.</p>
         <details className="facilitator">
           <summary>Advanced settings</summary>
+          <p className="note">Shortcuts: press 1–3 to choose, Ctrl+Alt+R to restart.</p>
           <label>
             <input type="checkbox" checked={s.feasible}
               onChange={(e) => dispatch({ type: 'setFeasible', feasible: e.target.checked })} />
@@ -227,9 +223,6 @@ export function Replay({ s, dispatch }: P) {
               are in the entry text.</li>
             <li>CHP times are as logged; we don’t know exactly when the public could see them. PeMS times are
               hourly labels, not the exact moment.</li>
-            <li>Your truck’s position follows a simulation rule; it is not real tracking.</li>
-            <li>The planned {ampm(SIMULATION.plannedPassageClock)} passage and the rule that the closure stops
-              your truck are part of the simulation.</li>
           </ul>
         </details>
       </section>
