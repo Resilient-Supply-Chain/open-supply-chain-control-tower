@@ -53,7 +53,7 @@ export function Mission({ s, dispatch }: P) {
         <p className="lead">{TEXT.intro}</p>
         <Objectives />
         <h2 className="start-title">{TEXT.subtitle}</h2>
-        <p className="start-sub">Choose how much information you get:</p>
+        <p className="start-sub">Choose how much information you get. Tip: play once in each mode, then compare your results.</p>
         <div className="choices">
           {(['standard', 'oact'] as const).map((m, i) => (
             <button key={m} className="choice mode" data-key={String(i + 1)}
@@ -69,16 +69,6 @@ export function Mission({ s, dispatch }: P) {
             </button>
           ))}
         </div>
-        <p className="note">Tip: play once in each mode, then compare your results.</p>
-        <details className="facilitator">
-          <summary>Settings for workshop leaders</summary>
-          <label>
-            <input type="checkbox" checked={s.feasible}
-              onChange={(e) => dispatch({ type: 'setFeasible', feasible: e.target.checked })} />
-            {' '}Pretend a safe alternate route (I-5) is open
-          </label>
-          <p className="note">Off by default. Keep the same setting across runs so they can be compared. This is a what-if, not I-5’s real status that day.</p>
-        </details>
       </section>
       <section className="panel">
         <CorridorMap caption="SR-99 near Lodi–Acampo, San Joaquin County. You’ll see what happened after you decide." />
@@ -93,6 +83,15 @@ export function Mission({ s, dispatch }: P) {
           see are real historical records.
         </p>
         <p className="note">Nothing is sent anywhere and no names are collected. Shortcuts: press 1–3 to choose, Ctrl+Alt+R to restart.</p>
+        <details className="facilitator">
+          <summary>Settings for workshop leaders</summary>
+          <label>
+            <input type="checkbox" checked={s.feasible}
+              onChange={(e) => dispatch({ type: 'setFeasible', feasible: e.target.checked })} />
+            {' '}Pretend a safe alternate route (I-5) is open
+          </label>
+          <p className="note">Off by default. Keep the same setting across runs so they can be compared. This is a what-if, not I-5’s real status that day.</p>
+        </details>
         {s.history.length > 0 && (
           <button className="ghost" onClick={() => dispatch({ type: 'clearHistory' })}>Clear local runs ({s.history.length})</button>
         )}
