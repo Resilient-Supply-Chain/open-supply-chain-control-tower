@@ -117,14 +117,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .closure.locked { stroke: var(--red); }
 @keyframes blink { 50% { opacity: 0.45; } }
 .city circle { fill: #e6f1f6; }
-.city text { fill: #c3d6df; font-size: 12px; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
+.city text { fill: #c3d6df; font-size: 13px; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
 .report circle { fill: var(--amber); stroke: #0a1c2a; stroke-width: 1.5; }
 .report .leader { stroke: var(--amber); stroke-width: 1.2; }
 .report.pems .leader { stroke: #9fd7ff; }
-.report .badge { fill: #1b1103; font-size: 9.5px; font-weight: 800; pointer-events: none; }
+.report .badge { fill: #1b1103; font-size: 10.5px; font-weight: 800; pointer-events: none; }
 .report.current circle:not(.pulse) { stroke: #fff; stroke-width: 2; }
 .detail-bg { fill: #071521; stroke: var(--line); }
-.detail-title { fill: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; }
+.detail-title { fill: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; }
 .detail-span { fill: none; stroke: var(--amber); stroke-width: 6; stroke-linecap: round; opacity: 0.85; }
 .detail-landmark { fill: #c3d6df; font-size: 9.5px; font-weight: 600; paint-order: stroke; stroke: #071521; stroke-width: 3px; }
 .map-legend { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.74rem; color: var(--muted); }
@@ -145,7 +145,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .truck-halo { fill: rgba(255, 255, 255, 0.1); stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; }
 .trailer { fill: #f4f7f9; }
 .cab { fill: #2f7de1; }
-.truck-label { fill: #ffffff; font-size: 12px; font-weight: 700; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
+.truck-label { fill: #ffffff; font-size: 13px; font-weight: 700; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
 .shield { fill: #c3d6df; font-size: 13px; font-weight: 800; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
 .sr99-shield { fill: var(--accent); }
 .map-note { fill: var(--muted); font-size: 10px; }
@@ -267,5 +267,15 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 /* ---- fit each screen in one laptop viewport (Dec 3 review) ---- */
 @media (min-width: 861px) {
   .screen-0 .corridor-map { max-height: max(220px, calc(100vh - 430px)); }
-  .screen-3 .corridor-map { max-height: max(240px, calc(100vh - 430px)); }
+  /* Replay: wider map column; map on the left, legend beside it, so the map can be taller. */
+  .screen-3 .grid.two { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .screen-3 .map-figure { display: flex; gap: 16px; align-items: flex-start; }
+  /* Height follows the window (viewBox is 3:4); width leaves at least 220px for the legend. */
+  .screen-3 .map-figure > svg { flex: 0 0 auto; width: min(max(225px, calc((100vh - 305px) * 0.75)), calc(100% - 236px)); height: auto; max-height: none; }
+  .screen-3 .map-side { flex: 1 1 0; min-width: 0; }
+  .screen-3 .map-legend { flex-direction: column; gap: 8px; margin: 2px 0 0; }
+  .screen-3 .map-legend, .screen-3 .map-note-text { font-size: 0.84rem; line-height: 1.4; }
+  .screen-3 .map-note-text { margin-top: 12px; }
+  .screen-3 .report-summary { font-size: 1.1rem; }
+  .screen-3 .panel .note { font-size: 0.82rem; }
 }

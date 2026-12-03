@@ -63,7 +63,7 @@ export function Mission({ s, dispatch }: P) {
                 <b>{MODE_LABEL[m]}</b>
                 <small>{m === 'standard'
                   ? 'The usual: a regional weather advisory and road-status checks.'
-                  : 'The same, plus an OACT flood-risk card for this stretch of SR-99.'}</small>
+                  : 'The same, plus an OACT risk card for this stretch of SR-99.'}</small>
               </span>
               <span className="go" aria-hidden="true">Start →</span>
             </button>
@@ -84,7 +84,7 @@ export function Mission({ s, dispatch }: P) {
         </p>
         <p className="note">Nothing is sent anywhere and no names are collected. Shortcuts: press 1–3 to choose, Ctrl+Alt+R to restart.</p>
         <details className="facilitator">
-          <summary>Settings for workshop leaders</summary>
+          <summary>Advanced settings</summary>
           <label>
             <input type="checkbox" checked={s.feasible}
               onChange={(e) => dispatch({ type: 'setFeasible', feasible: e.target.checked })} />

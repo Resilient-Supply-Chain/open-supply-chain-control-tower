@@ -204,6 +204,7 @@ export function CorridorMap({
           Caltrans road geometry · schematic, not for navigation
         </text>
       </svg>
+      <div className="map-side">
       <ul className="map-legend" aria-label="Map legend">
         <li><i className="lg sr99" />SR-99</li>
         <li><i className="lg i5" />I-5 (alternate)</li>
@@ -223,6 +224,7 @@ export function CorridorMap({
         </p>
       )}
       {caption && <figcaption>{caption}</figcaption>}
+      </div>
     </figure>
   );
 }
