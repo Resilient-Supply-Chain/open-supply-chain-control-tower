@@ -1,5 +1,6 @@
 /** The five screens. Each is a plain component driven by the reducer's state and dispatch. */
 import type { Dispatch } from 'react';
+import { createPortal } from 'react-dom';
 import { CorridorMap } from '../components/CorridorMap';
 import { HourChart } from '../components/HourChart';
 import { SCENARIO, type HourObs } from '../data/scenario';
@@ -15,6 +16,12 @@ type P = { s: GameState; dispatch: Dispatch<Action> };
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 const hhmm = (iso: string) => iso.slice(11, 16);
 const MODE_LABEL = { standard: 'Standard information', oact: 'OACT enhanced' } as const;
+/** "100% observed all day", or the range across the day's 24 hours if it varied. */
+const coverage = (series: HourObs[]): string => {
+  const v = series.map((o) => o.pct_observed);
+  const lo = Math.min(...v), hi = Math.max(...v);
+  return lo === hi ? `${lo}% observed all day` : `${lo}–${hi}% observed across the day`;
+};
 const at = (series: HourObs[], hour: number): HourObs =>
   series.find((o) => o.hour === hour) ?? { hour, speed_mph: NaN, flow: NaN, pct_observed: 0 };
 
@@ -155,13 +162,13 @@ export function Replay({ s, dispatch }: P) {
   return (
     <div className="grid two">
       <section className="panel">
-        <div className="eyebrow">Historical replay · {s.step + 1} of {steps.length}</div>
+        <div className="eyebrow">Historical replay · step {s.step + 1} of {steps.length} · marker {s.step + 1} on the map</div>
         <h1><span className="clock">{hhmm(e.time)}</span> {e.place}</h1>
         <div className="timeline" role="tablist" aria-label="Replay checkpoints">
           {steps.map((x, i) => (
             <button key={x.id} role="tab" aria-selected={i === s.step}
               className={`tick ${i === s.step ? 'active' : ''} ${i < s.step ? 'past' : ''} ${x.kind}`}
-              onClick={() => dispatch({ type: 'seek', step: i })}>{hhmm(x.time)}</button>
+              onClick={() => dispatch({ type: 'seek', step: i })}><b>{i + 1}</b> {hhmm(x.time)}</button>
           ))}
         </div>
         <CorridorMap
@@ -189,7 +196,7 @@ export function Replay({ s, dispatch }: P) {
         </div>
         {locked && (
           <>
-            <div className="alert">
+            <div className="alert" id="decision">
               <h3>Modeled passage locked</h3>
               Northbound lanes reported closed at Turner Road. The modeled truck cannot enter the closed segment.
             </div>
@@ -203,6 +210,18 @@ export function Replay({ s, dispatch }: P) {
         )}
         <p className="note">The planned {SIMULATION.plannedPassageClock} passage and the closure lock are simulation rules.</p>
       </section>
+      {createPortal(<nav className="replay-bar" aria-label="Replay controls">
+        <span className="bar-clock">{hhmm(e.time)} · {s.step + 1}/{steps.length}</span>
+        {s.step > 0 && <button onClick={() => dispatch({ type: 'seek', step: s.step - 1 })} aria-label="Previous update">←</button>}
+        {!locked && <button className="primary" onClick={() => dispatch({ type: 'seek', step: s.step + 1 })}>Next →</button>}
+        {!locked && <button onClick={() => dispatch({ type: 'seek', step: steps.length - 1 })}>Skip to {hhmm(steps[steps.length - 1].time)}</button>}
+        {locked && (
+          <button className="primary"
+            onClick={() => document.getElementById('decision')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+            Choose your action ↓
+          </button>
+        )}
+      </nav>, document.body)}
     </div>
   );
 }
@@ -231,11 +250,11 @@ export function Debrief({ s, dispatch }: P) {
         {prev && (
           <>
             <h3>Your two runs</h3>
-            <table>
+            <table className="cards">
               <thead><tr><th>Mode</th><th>Outcome</th><th>Score</th></tr></thead>
               <tbody>
-                <tr><td>{MODE_LABEL[prev.mode]}</td><td>{OUTCOMES[prev.outcome].label}</td><td>{score(OUTCOMES[prev.outcome])}</td></tr>
-                <tr className="selected"><td>{MODE_LABEL[s.mode]}</td><td>{o.label}</td><td>{score(o)}</td></tr>
+                <tr><td data-label="Mode" className="card-title">{MODE_LABEL[prev.mode]}</td><td data-label="Outcome">{OUTCOMES[prev.outcome].label}</td><td data-label="Score">{score(OUTCOMES[prev.outcome])}</td></tr>
+                <tr className="selected"><td data-label="Mode" className="card-title">{MODE_LABEL[s.mode]} · this run</td><td data-label="Outcome">{o.label}</td><td data-label="Score">{score(o)}</td></tr>
               </tbody>
             </table>
             <p className="note">Playing twice is not independent experimental evidence.</p>
@@ -244,16 +263,18 @@ export function Debrief({ s, dispatch }: P) {
         <h3>All modeled strategies</h3>
         <p className="note">All six endpoints; four are reachable under the current feasibility setting. Assumptions, not measured benefits.</p>
         <div className="table-scroll">
-          <table>
+          <table className="cards">
             <thead><tr><th>Strategy</th><th>Cost</th><th>Delay</th><th>Safety penalty</th><th>Score</th><th>Availability</th></tr></thead>
             <tbody>
               {(Object.entries(OUTCOMES) as [OutcomeId, typeof o][])
                 .sort((a, b) => score(b[1]) - score(a[1]))
                 .map(([k, v]) => (
                   <tr key={k} className={`${k === id ? 'selected' : ''} ${isEligible(v, s.feasible) ? '' : 'unavailable'}`}>
-                    <td>{v.label}{k === id ? ' · yours' : ''}</td><td>{money(v.incrementalCostUsd)}</td>
-                    <td>{v.additionalDelayHours} h</td><td>{v.riskPenalty}/100</td><td>{score(v)}</td>
-                    <td>{isEligible(v, s.feasible) ? 'Available' : 'Other setting only'}</td>
+                    <td data-label="Strategy" className="card-title">{v.label}{k === id ? ' · yours' : ''}</td>
+                    <td data-label="Cost">{money(v.incrementalCostUsd)}</td>
+                    <td data-label="Delay">{v.additionalDelayHours} h</td><td data-label="Safety penalty">{v.riskPenalty}/100</td>
+                    <td data-label="Score">{score(v)}</td>
+                    <td data-label="Availability">{isEligible(v, s.feasible) ? 'Available' : 'Other setting only'}</td>
                   </tr>
                 ))}
             </tbody>
@@ -266,8 +287,8 @@ export function Debrief({ s, dispatch }: P) {
           <span className="tag">Historical · northbound sensors</span>
           <h2>Speed fell, then rebounded</h2>
           <HourChart field="speed_mph" max={80} title="Reported speed (mph)" marks={[12, 17]} series={[
-            { data: obs.woodbridge_nb, label: 'Woodbridge Rd NB · 100% observed', className: 'observed' },
-            { data: obs.turner_nb, label: 'Turner Rd NB · 0% observed (PeMS estimate)', className: 'estimated', dashed: true },
+            { data: obs.woodbridge_nb, label: `Woodbridge Rd NB · ${coverage(obs.woodbridge_nb)}`, className: 'observed' },
+            { data: obs.turner_nb, label: `Turner Rd NB · ${coverage(obs.turner_nb)} (PeMS estimate)`, className: 'estimated', dashed: true },
           ]} />
           <p>At noon the observed sensor read <b>{at(obs.woodbridge_nb, 12).speed_mph} mph</b>. The neighbouring sensor showed {at(obs.turner_nb, 12).speed_mph} mph, but it was a PeMS estimate with no real readings.</p>
         </section>
@@ -301,12 +322,14 @@ export function Debrief({ s, dispatch }: P) {
             No reopening time is confirmed.
           </p>
           <div className="table-scroll">
-            <table>
+            <table className="cards">
               <thead><tr><th>Sensor (noon)</th><th>Dir</th><th>Observed</th><th>mph</th><th>Flow</th></tr></thead>
               <tbody>
                 {SCENARIO.detector_contrast_noon.map((r) => (
                   <tr key={r.station} className={r.pct_observed === 0 ? 'estimated-row' : ''}>
-                    <td>{r.name}</td><td>{r.direction}</td><td>{r.pct_observed}%</td><td>{r.speed_mph}</td><td>{r.flow}</td>
+                    <td data-label="Sensor" className="card-title">{r.name}</td><td data-label="Direction">{r.direction}</td>
+                    <td data-label="Observed at noon">{r.pct_observed}%</td><td data-label="Speed (mph)">{r.speed_mph}</td>
+                    <td data-label="Flow">{r.flow}</td>
                   </tr>
                 ))}
               </tbody>
