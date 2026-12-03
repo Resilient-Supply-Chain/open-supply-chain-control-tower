@@ -109,6 +109,19 @@ describe('game flow', () => {
     t = play('oact', false, 'stage', 'continue_safe_hold', t);
     expect(comparisonRun(t)).toBeNull();
   });
+  it('goes back one screen before the result, clearing the plan when leaving the replay', () => {
+    let s = reduce(freshState(), { type: 'start', mode: 'oact', runId: 'x' });
+    expect(reduce(s, { type: 'back' }).screen).toBe(0);
+    s = reduce(s, { type: 'continue' });
+    expect(reduce(s, { type: 'back' }).screen).toBe(1);
+    s = reduce(s, { type: 'choose', choice: 'proceed' });
+    s = reduce(s, { type: 'seek', step: 3 });
+    const back = reduce(s, { type: 'back' });
+    expect([back.screen, back.choice, back.step, back.mode]).toEqual([2, null, 0, 'oact']);
+    s = reduce(s, { type: 'seek', step: STEPS - 1 });
+    s = reduce(s, { type: 'resolve', tactical: 'hold' });
+    expect(reduce(s, { type: 'back' })).toBe(s);
+  });
   it('keeps only the last ten runs', () => {
     let s = freshState();
     for (let i = 0; i < 12; i++) {
