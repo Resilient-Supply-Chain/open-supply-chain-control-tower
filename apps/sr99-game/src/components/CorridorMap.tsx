@@ -85,8 +85,8 @@ function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: st
   const span = sliceBetween(map.sr99, map.closure_span.begin_abs_pm, map.closure_span.end_abs_pm);
   return (
     <g className="detail" transform={`translate(${X}, ${Y})`}>
-      <rect width={IW} height={IH} className="detail-bg" />
-      <clipPath id="detail-clip"><rect width={IW} height={IH} /></clipPath>
+      <rect width={IW} height={IH} rx={8} className="detail-bg" />
+      <clipPath id="detail-clip"><rect width={IW} height={IH} rx={8} /></clipPath>
       <g clipPath="url(#detail-clip)">
         <path d={pathD(RIVER, p)} transform="translate(32, 22)" className="river" />
       </g>
@@ -199,7 +199,17 @@ export function CorridorMap({
     <figure className="map-figure">
       <svg className="corridor-map" viewBox={`0 0 ${W} ${H}`} role="img"
         aria-label="SR-99 and I-5 between Stockton and Sacramento, with the Lodi–Acampo closure">
+        <defs>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="b" />
+            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+          <pattern id="rain" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(18)">
+            <line x1="0" y1="0" x2="0" y2="7" className="rain-line" />
+          </pattern>
+        </defs>
         <rect width={W} height={H} className="map-bg" />
+        <rect width={W} height={H} fill="url(#rain)" className="rain-layer" />
 
         <path d={pathD(RIVER, proj)} className="river" />
         <path d={i5} className={`road i5 ${highlightI5 ? 'highlight' : ''}`} />
@@ -207,7 +217,7 @@ export function CorridorMap({
         <path d={sr99} className="road sr99" />
 
         {closureState !== 'hidden' && (
-          <path d={closure} className={`closure ${closureState}`} />
+          <path d={closure} className={`closure ${closureState}`} filter="url(#glow)" />
         )}
 
         {map.cities.map((c) => {
@@ -226,7 +236,7 @@ export function CorridorMap({
           const bx = Math.min(x1, x2) - 9, by = Math.min(y1, y2) - 4;
           return (
             <g className="zoom-box">
-              <rect x={bx} y={by} width={Math.abs(x2 - x1) + 18} height={Math.abs(y2 - y1) + 8} />
+              <rect x={bx} y={by} width={Math.abs(x2 - x1) + 18} height={Math.abs(y2 - y1) + 8} rx={4} />
               <line x1={bx} y1={by + Math.abs(y2 - y1) + 8} x2={150} y2={300} />
             </g>
           );
@@ -237,6 +247,7 @@ export function CorridorMap({
           const dx = g.kind === 'pems' ? 14 : -14;
           return (
             <g key={g.abs_pm} className={`report ${g.kind} ${current ? 'current' : ''}`}>
+              {current && <circle cx={x + dx} cy={y} r={16} className="pulse" />}
               <line x1={x} y1={y} x2={x + dx} y2={y} className="leader" />
               <Badge cx={x + dx} cy={y} steps={g.steps} />
             </g>

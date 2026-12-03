@@ -130,9 +130,9 @@ export function Dispatch({ s, dispatch }: P) {
         </div>
         {s.mode === 'oact' && (
           <div className="evidence">
-            <span className="label">{TEXT.oactCard.label}</span>
+            <span className="tag">{TEXT.oactCard.label}</span>
             <h3>{TEXT.oactCard.headline}</h3>
-            <p className="drivers">{TEXT.oactCard.drivers.join(' · ')}</p>
+            <div className="drivers">{TEXT.oactCard.drivers.map((d) => <span key={d} className="tag soft">{d}</span>)}</div>
             <ul className="stats">
               <li><b>{w.ar_days} of the last {w.window_days} days</b> had atmospheric-river storms</li>
               <li><b>{w.prior_flood_reports.length} flooding reports</b> at the Woodbridge Rd off-ramp on January 15</li>
@@ -307,7 +307,7 @@ export function Debrief({ s, dispatch }: P) {
 
       <div className="grid two">
         <section className="panel">
-          <span className="label">Historical · northbound sensors</span>
+          <span className="tag">Historical · northbound sensors</span>
           <h2>Speed fell, then rebounded</h2>
           <HourChart field="speed_mph" max={80} title="Reported speed (mph)" marks={[12, 17]} series={[
             { data: obs.woodbridge_nb, label: `Woodbridge Rd NB · ${coverage(obs.woodbridge_nb)}`, className: 'observed' },
@@ -316,7 +316,7 @@ export function Debrief({ s, dispatch }: P) {
           <p>At noon the sensor with real readings showed <b>{at(obs.woodbridge_nb, 12).speed_mph} mph</b>. The sensor next to it showed {at(obs.turner_nb, 12).speed_mph} mph, but that number was a PeMS estimate with no real readings behind it.</p>
         </section>
         <section className="panel">
-          <span className="label">Historical · same sensor</span>
+          <span className="tag">Historical · same sensor</span>
           <h2>But traffic flow collapsed</h2>
           <HourChart field="flow" max={2000} title="Vehicles per hour" bars series={[
             { data: obs.woodbridge_nb, label: 'Woodbridge Rd NB', className: 'observed' },
