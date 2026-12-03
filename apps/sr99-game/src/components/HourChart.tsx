@@ -18,7 +18,7 @@ export function HourChart({
   bars?: boolean;
   marks?: number[];
 }) {
-  const W = 540, H = 200, L = 44, R = 12, T = 22, B = 30;
+  const W = 540, H = 210, L = 54, R = 16, T = 26, B = 34;
   const x = (h: number) => L + (h / 23) * (W - L - R);
   const y = (v: number) => T + (1 - Math.min(v, max) / max) * (H - T - B);
   return (
