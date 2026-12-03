@@ -147,6 +147,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .lg.closure { border-top-color: var(--red); }
 .lg.city { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #e6f1f6; margin: 0 5px; }
 .lg-icon { width: 18px; height: 18px; flex: 0 0 auto; overflow: visible; }
+.lg.dot { width: 12px; height: 12px; border: 0; border-radius: 50%; margin: 0 3px; background: var(--amber); }
+.lg.dot.pems { background: var(--violet); }
 .map-note-text { color: var(--muted); font-size: var(--fs-xs); margin: 6px 0 0; }
 .timeline .tick b { color: inherit; opacity: 0.7; margin-right: 2px; }
 .report.pems circle:not(.pulse), .report.pems rect { fill: var(--violet); }

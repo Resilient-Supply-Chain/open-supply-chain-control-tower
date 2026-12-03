@@ -28,16 +28,13 @@ function badgeText(steps: number[]): string {
 }
 
 /** Step-number marker: a circle for one step, a pill for a range such as 3–7. */
-/** CHP reports are circles; PeMS sensors are rounded squares, so the two read apart at a glance. */
-function Badge({ cx, cy, steps, square = false }: { cx: number; cy: number; steps: number[]; square?: boolean }) {
+function Badge({ cx, cy, steps }: { cx: number; cy: number; steps: number[] }) {
   const t = badgeText(steps);
   return (
     <>
       {steps.length > 1
-        ? <rect x={cx - 15} y={cy - 10} width={30} height={20} rx={square ? 4 : 10} />
-        : square
-          ? <rect x={cx - 9.5} y={cy - 9.5} width={19} height={19} rx={4} />
-          : <circle cx={cx} cy={cy} r={10} />}
+        ? <rect x={cx - 15} y={cy - 10} width={30} height={20} rx={10} />
+        : <circle cx={cx} cy={cy} r={10} />}
       <text x={cx} y={cy + 4} textAnchor="middle" className="badge">{t}</text>
     </>
   );
@@ -142,7 +139,7 @@ function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: st
         return (
           <g key={g.abs_pm} className={`report ${g.kind} ${on ? 'current' : ''}`}>
             <line x1={x} y1={y} x2={x + dx} y2={y} className="leader" />
-            <Badge cx={x + dx} cy={y} steps={g.steps} square={g.kind === 'pems'} />
+            <Badge cx={x + dx} cy={y} steps={g.steps} />
           </g>
         );
       })}
@@ -267,7 +264,7 @@ export function CorridorMap({
             <g key={g.abs_pm} className={`report ${g.kind} ${current ? 'current' : ''}`}>
               {current && <circle cx={x + dx} cy={y} r={16} className="pulse" />}
               <line x1={x} y1={y} x2={x + dx} y2={y} className="leader" />
-              <Badge cx={x + dx} cy={y} steps={g.steps} square={g.kind === 'pems'} />
+              <Badge cx={x + dx} cy={y} steps={g.steps} />
             </g>
           );
         })}
@@ -316,12 +313,10 @@ export function CorridorMap({
             {closureState === 'locked' ? 'Northbound lanes closed' : 'Closure developing'}, Turner–Peltier Rd</li>
         )}
         {revealedStep >= 0 && (
-          <li><svg className="lg-icon" viewBox="-11 -11 22 22" aria-hidden="true"><g className="report"><Badge cx={0} cy={0} steps={[1]} /></g></svg>
-            CHP report, numbered by replay step</li>
+          <li><i className="lg dot chp" />CHP report, numbered by replay step</li>
         )}
         {revealedStep >= 1 && (
-          <li><svg className="lg-icon" viewBox="-11 -11 22 22" aria-hidden="true"><g className="report pems"><Badge cx={0} cy={0} steps={[2]} square /></g></svg>
-            PeMS speed sensor</li>
+          <li><i className="lg dot pems" />PeMS speed sensor</li>
         )}
         {truckMeasure !== null && (
           <li><svg className="lg-icon" viewBox="-14 -14 28 28" aria-hidden="true"><TruckIcon /></svg>Simulated truck</li>
