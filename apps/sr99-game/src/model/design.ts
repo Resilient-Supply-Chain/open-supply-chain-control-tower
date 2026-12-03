@@ -47,29 +47,36 @@ export const SCORING = {
   roundingEpsilon: 1e-9,
 } as const;
 
+/** The three scoring priorities as shown to the player; weights come from SCORING. */
+export const OBJECTIVES = [
+  { id: 'safety', label: 'Safety', text: 'Avoid unsafe travel conditions.' },
+  { id: 'delay', label: 'Delay', text: 'Minimize additional delivery time.' },
+  { id: 'cost', label: 'Cost', text: 'Minimize additional disruption costs.' },
+] as const satisfies readonly { id: keyof typeof SCORING.weights; label: string; text: string }[];
+
 export const OUTCOMES: Record<OutcomeId, Outcome> = {
   proceed_hold: {
-    label: 'Proceed → safe upstream hold',
+    label: 'Went ahead, then waited before the closure',
     incrementalCostUsd: 3800, additionalDelayHours: 9.5, riskPenalty: 50, v03Score: 36, feasibility: 'both',
   },
   proceed_review_failed_hold: {
-    label: 'Diversion check unsuccessful → safe hold',
+    label: 'Detour not confirmed, so you waited',
     incrementalCostUsd: 3950, additionalDelayHours: 10, riskPenalty: 50, v03Score: 34, feasibility: 'unverified_only',
   },
   stage_hold: {
-    label: 'Proactive staging',
+    label: 'Waited somewhere safe ahead of time',
     incrementalCostUsd: 600, additionalDelayHours: 6, riskPenalty: 10, v03Score: 78, feasibility: 'both',
   },
   review_feasible: {
-    label: 'Hypothetically feasible alternate',
+    label: 'Switched early to an open alternate route (what-if)',
     incrementalCostUsd: 900, additionalDelayHours: 3, riskPenalty: 15, v03Score: 81, feasibility: 'feasible_only',
   },
   proceed_divert_feasible: {
-    label: 'Late hypothetically feasible diversion',
+    label: 'Detoured late to an open alternate route (what-if)',
     incrementalCostUsd: 2600, additionalDelayHours: 7, riskPenalty: 45, v03Score: 50, feasibility: 'feasible_only',
   },
   review_unavailable_stage: {
-    label: 'Alternate unverified → stage',
+    label: 'I-5 not confirmed, so you waited somewhere safe',
     incrementalCostUsd: 750, additionalDelayHours: 6.5, riskPenalty: 10, v03Score: 76, feasibility: 'unverified_only',
   },
 };
@@ -84,27 +91,28 @@ export interface ChoiceText {
 }
 
 export const INITIAL_CHOICES: (ChoiceText & { id: InitialChoice })[] = [
-  { id: 'proceed', key: '1', label: 'Proceed on SR-99', subtitle: 'Keep the scheduled plan; reassess if disruption occurs.' },
-  { id: 'stage', key: '2', label: 'Stage proactively', subtitle: 'Hold at a safe location and reassess conditions.' },
-  { id: 'review_alternate', key: '3', label: 'Review I-5', subtitle: 'Check restrictions and availability; stage if unverified.' },
+  { id: 'proceed', key: '1', label: 'Go ahead on SR-99', subtitle: 'Stick to the schedule and deal with problems if they come up.' },
+  { id: 'stage', key: '2', label: 'Wait somewhere safe first', subtitle: 'Park at a safe spot and check conditions before driving on.' },
+  { id: 'review_alternate', key: '3', label: 'Check I-5 as a backup', subtitle: 'See whether I-5 is open and allowed. If you can’t confirm it, wait somewhere safe.' },
 ];
 
 export const PROCEED_TACTICAL: ChoiceText[] = [
-  { id: 'hold', key: '1', label: 'Hold safely upstream', subtitle: 'No confirmed reopening time.' },
+  { id: 'hold', key: '1', label: 'Wait safely before the closure', subtitle: 'There is no word yet on when the road will reopen.' },
   {
-    id: 'review_authorized_diversion', key: '2', label: 'Request authorized diversion review',
-    subtitle: 'If unverified, hold safely; the modeled review adds time and cost.',
-    subtitleIfFeasible: 'Hypothetical feasible major-route alternative enabled; review before diverting.',
+    id: 'review_authorized_diversion', key: '2', label: 'Ask to take an approved detour',
+    subtitle: 'Checking takes extra time and money. If the detour can’t be confirmed, you wait safely.',
+    subtitleIfFeasible: 'In this what-if, a major alternate route is open. It is checked before you turn off.',
   },
-  { id: 'enter_closed_mainline', key: '3', label: 'Continue on the closed mainline', subtitle: 'Unavailable in the modeled closure.', disabled: true },
+  { id: 'enter_closed_mainline', key: '3', label: 'Drive into the closed section', subtitle: 'Not allowed: the road is closed.', disabled: true },
 ];
 export const STAGE_TACTICAL: ChoiceText[] = [
-  { id: 'continue_safe_hold', key: '1', label: 'View modeled staging outcome', subtitle: 'Remain at a safe staging location; no reopening assumed.' },
+  { id: 'continue_safe_hold', key: '1', label: 'See how waiting worked out', subtitle: 'You stay at your safe spot. No reopening is assumed.' },
 ];
 export const ALTERNATE_TACTICAL: ChoiceText[] = [
   {
-    id: 'complete_review', key: '1', label: 'View modeled alternate-review outcome',
-    subtitle: 'Alternate unverified; stage safely.', subtitleIfFeasible: 'Hypothetical alternative feasibility enabled.',
+    id: 'complete_review', key: '1', label: 'See how the I-5 check worked out',
+    subtitle: 'I-5 couldn’t be confirmed, so you wait somewhere safe.',
+    subtitleIfFeasible: 'In this what-if, I-5 is open and allowed.',
   },
 ];
 
@@ -138,24 +146,30 @@ export function isEligible(outcome: Outcome, feasible: boolean): boolean {
 }
 
 export const TEXT = {
-  title: 'Before the road closes',
+  title: 'Before the Road Closes',
   subtitle: 'Can better information help you protect a freight shipment?',
+  intro:
+    'You are a freight dispatcher responsible for a shipment traveling northbound along SR-99 ' +
+    'during severe weather conditions.',
+  objectivesNote:
+    'Your decisions will be evaluated using these illustrative priorities. Detailed simulated ' +
+    'outcomes and scores will be revealed in the final Debrief.',
   baselineAdvisory:
-    'Heavy rain and hazardous conditions are possible. Check official road information before dispatch.',
+    'Heavy rain and hazardous conditions are possible. Check official road information before you dispatch.',
   oactCard: {
-    label: 'Illustrative OACT evidence card',
-    headline: 'Potential elevated corridor flood risk',
-    drivers: ['Antecedent rainfall', 'Wet soil conditions', 'Hydrologic stress'],
-    action: 'Review planned passage time, safe staging and alternate-route feasibility.',
+    label: 'OACT evidence card · illustrative',
+    headline: 'Flood risk on this stretch may be higher than usual',
+    drivers: ['Rain over recent days', 'Wet soil', 'Rivers and streams running high'],
+    action: 'Suggested: rethink the passage time, find a safe place to wait, and check whether another route is open.',
     note:
-      'Illustrative synthesis from prior-date records. Their availability at 07:30 is simulated, ' +
-      'not verified. Not a validated historical forecast.',
+      'Built from records dated before January 16. Whether this card could really have been ready ' +
+      'by 7:30 am is simulated, not verified. It is not a tested forecast.',
   },
   disclaimer:
-    'Inspired by the ACCEL-RT / I-40 Trail decision-consequence method (Anthony Patire and team). ' +
-    'Independently authored by OACT. Not an official PATH or Caltrans product, a validated forecast, ' +
-    'a navigation service or a research protocol. No server or network telemetry: run state and ' +
-    'recent results stay in this browser.',
+    'Inspired by the ACCEL-RT / I-40 Trail decision-consequence method (Anthony Patire and team) and ' +
+    'written independently by OACT. Not an official PATH or Caltrans product, a tested forecast, a ' +
+    'navigation tool or a research study. Nothing is sent to a server: your progress and recent ' +
+    'results stay in this browser.',
   debriefQuestion:
     'What warning horizon, closure records and freight decision would be worth validating next?',
 };

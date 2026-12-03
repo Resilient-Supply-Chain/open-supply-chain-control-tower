@@ -14,7 +14,7 @@ import {
 } from './design';
 
 export type Screen = 0 | 1 | 2 | 3 | 4;
-export const SCREEN_TITLES = ['Mission', 'Storm context', 'Dispatch', 'Replay', 'Debrief'] as const;
+export const SCREEN_TITLES = ['Mission', 'Weather', 'Decide', 'Replay', 'Debrief'] as const;
 
 export interface RunRecord {
   runId: string;

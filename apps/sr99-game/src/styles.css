@@ -233,3 +233,33 @@ details summary { cursor: pointer; color: var(--accent); margin: 8px 0; }
 .zoom-box line { stroke: #c3d6df; stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.6; }
 .detail-span.locked { stroke: var(--red); }
 .lg.closure.developing { border-top-color: var(--amber); }
+
+/* ---- mission: decision-making objectives ---- */
+.objectives { margin: 18px 0 6px; padding: 18px 0 4px; border-top: 1px solid var(--line); }
+.objectives h2 { font-size: 1.3rem; margin: 0 0 4px; }
+.objectives-sub { margin: 0 0 14px; color: var(--ink); opacity: 0.9; }
+.objectives ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.objective { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: center; }
+.objective-icon svg { width: 36px; height: 36px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.objective.safety { --c: var(--accent); }
+.objective.delay { --c: #4ea3ff; }
+.objective.cost { --c: var(--amber); }
+.objective-icon svg { stroke: var(--c); }
+.objective.safety .objective-icon svg path:first-child { fill: rgba(53, 194, 224, 0.12); }
+.objective-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.objective-head b { font-size: 1.1rem; }
+.objective-pct { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.objective-body small { display: block; color: var(--muted); margin: 0 0 8px; }
+.objective-bar { height: 10px; border-radius: 999px; background: rgba(147, 174, 189, 0.25); overflow: hidden; }
+.objective-bar span { display: block; height: 100%; border-radius: inherit; background: var(--c); animation: grow 0.9s ease both; transform-origin: left; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.objectives-note { display: flex; gap: 12px; align-items: flex-start; margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.04); font-size: 0.92rem; line-height: 1.5; }
+.objectives-note svg { flex: 0 0 22px; width: 22px; height: 22px; margin-top: 1px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+
+/* ---- mission: start buttons ---- */
+.start-title { margin: 22px 0 2px; font-size: 1.15rem; }
+.start-sub { margin: 0 0 4px; color: var(--muted); }
+.choice.mode { align-items: center; }
+.choice.mode .choice-text { flex: 1 1 auto; }
+.choice .go { flex: 0 0 auto; color: var(--accent); font-weight: 700; font-size: 0.9rem; white-space: nowrap; }
+@media (max-width: 480px) { .choice .go { display: none; } }
