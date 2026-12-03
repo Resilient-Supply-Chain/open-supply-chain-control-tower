@@ -5,6 +5,7 @@
  */
 import { useMemo } from 'react';
 import { SCENARIO } from '../data/scenario';
+import river from '../data/mokelumne.json';
 import { fitProjection, pathD, pointAtMeasure, sliceBetween } from '../model/geo';
 
 export interface MapProps {
@@ -71,6 +72,9 @@ export function spreadLabels(targets: number[], heights: number[], min: number, 
   return tops;
 }
 
+/** Mokelumne River centreline (OpenStreetMap, ODbL), crossing SR-99 between Turner and Woodbridge Rd. */
+const RIVER = river.coordinates as [number, number][];
+
 /** Zoomed inset of the Lodi-Acampo closure area, where the report markers separate. */
 function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: string; place: string; steps: number[] }[]; current: number; state: string }) {
   const { map } = SCENARIO;
@@ -82,6 +86,10 @@ function Detail({ groups, current, state }: { groups: { abs_pm: number; kind: st
   return (
     <g className="detail" transform={`translate(${X}, ${Y})`}>
       <rect width={IW} height={IH} rx={8} className="detail-bg" />
+      <clipPath id="detail-clip"><rect width={IW} height={IH} rx={8} /></clipPath>
+      <g clipPath="url(#detail-clip)">
+        <path d={pathD(RIVER, p)} transform="translate(32, 22)" className="river" />
+      </g>
       <text x={8} y={15} className="detail-title">Closure area (zoomed)</text>
       {/* Shift the road right of centre so labels on its left (e.g. Woodbridge Rd) stay inside. */}
       <g transform="translate(32, 22)">
@@ -203,6 +211,11 @@ export function CorridorMap({
         <rect width={W} height={H} className="map-bg" />
         <rect width={W} height={H} fill="url(#rain)" className="rain-layer" />
 
+        <path d={pathD(RIVER, proj)} className="river" />
+        {(() => {
+          const [x, y] = proj.project([-121.175, 38.203]);
+          return <text x={x} y={y - 7} textAnchor="middle" className="river-label">Mokelumne River</text>;
+        })()}
         <path d={i5} className={`road i5 ${highlightI5 ? 'highlight' : ''}`} />
         <path d={sr99} className="road sr99-casing" />
         <path d={sr99} className="road sr99" />

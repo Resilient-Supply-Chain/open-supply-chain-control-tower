@@ -57,12 +57,11 @@ LATER = [
     ("continued_flooding", 85521314, "Peltier area", "Roadway flooding reported; signs up"),
 ]
 # Named places on the SR-99 slice, by absolute postmile (from PeMS station names / CHP).
-# Mokelumne River: PeMS "Mokelumne River UC" ramps at abs PM 267.78-267.83.
 # Beckman Rd: CHP entries name a "Beckman" on-ramp to NB SR-99; OpenStreetMap's Beckman Road
 # meets the NB on-ramp PeMS lists at abs PM 267.27 (38.1441, -121.2607), just north of Turner Rd.
 LANDMARKS = [
     ("Turner Rd", 267.1), ("Beckman Rd", 267.3), ("Frontage Rd", 267.6),
-    ("Mokelumne River", 267.8), ("Woodbridge Rd", 268.2),
+    ("Woodbridge Rd", 268.2),
     ("Acampo Rd", 269.5), ("Peltier Rd", 270.3),
 ]
 CITIES = [

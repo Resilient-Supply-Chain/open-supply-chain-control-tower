@@ -30,6 +30,8 @@ body {
 .brand { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.9rem; }
 .logo { font-weight: 800; letter-spacing: 0.14em; color: var(--ink); background: linear-gradient(90deg, var(--accent), #7be0f2); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 1.15rem; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+button.back { padding: 6px 12px; font-size: 0.82rem; border-radius: 999px; }
 .steps span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.8rem; }
 .steps span i { font-style: normal; font-weight: 700; opacity: 0.7; }
 .steps span.done { color: var(--ink); border-color: rgba(95, 211, 154, 0.45); }
@@ -288,3 +290,5 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 .detail-leader { stroke: #c3d6df; stroke-width: 0.8; opacity: 0.5; }
 .detail-landmark-g.river .detail-landmark { fill: #8fd0ff; font-style: italic; }
 .detail-landmark-g.river .detail-leader { stroke: #8fd0ff; }
+.river { fill: none; stroke: #3f8fc4; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
+.river-label { fill: #8fd0ff; font-size: 12.5px; font-style: italic; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
