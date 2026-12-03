@@ -50,6 +50,11 @@ export function Mission({ s, dispatch }: P) {
       <section className="panel hero">
         <h1>{TEXT.title}</h1>
         <p className="lead">{TEXT.intro}</p>
+        <div className="tiles">
+          <div className="tile"><small>Date</small><b>Jan 16, 2023</b><span className="tile-sub">Afternoon</span></div>
+          <div className="tile"><small>Load</small><b>{money(SIMULATION.cargoReferenceUsd)}</b><span className="tile-sub">Farm produce</span></div>
+          <div className="tile"><small>Play time</small><b>2–3 min</b><span className="tile-sub">Per run</span></div>
+        </div>
         <h2 className="start-title">{TEXT.subtitle}</h2>
         <p className="start-sub">Tip: play once in each mode, then compare your results.</p>
         <div className="choices">
@@ -70,11 +75,6 @@ export function Mission({ s, dispatch }: P) {
       </section>
       <section className="panel">
         <CorridorMap caption="SR-99 near Lodi–Acampo, San Joaquin County. After you decide, you’ll replay the real road reports from that day." />
-        <div className="tiles">
-          <div className="tile"><small>Date · afternoon</small><b>Jan 16, 2023</b></div>
-          <div className="tile"><small>Load · farm produce</small><b>{money(SIMULATION.cargoReferenceUsd)}</b></div>
-          <div className="tile"><small>Play time</small><b>2–3 min</b></div>
-        </div>
         <details className="facilitator">
           <summary>Advanced settings</summary>
           <p className="note">Shortcuts: press 1–3 to choose, Ctrl+Alt+R to restart.</p>
@@ -100,10 +100,9 @@ export function StormContext({ dispatch }: P) {
         <div className="eyebrow">January 14–15</div>
         <h1>Storm after storm</h1>
         <div className="tile advisory">
-          <h3>Regional weather outlook</h3>
+          <small>Regional weather outlook</small>
           Heavy rain and possibly hazardous conditions.
         </div>
-        <p className="lead">Your goal: get the truck through SR-99 this afternoon.</p>
         <Objectives />
         <button className="primary" onClick={() => dispatch({ type: 'continue' })}>Next: make your decision →</button>
       </section>
@@ -120,7 +119,7 @@ export function Dispatch({ s, dispatch }: P) {
         <div className="eyebrow">January 16 · {ampm(SIMULATION.planningClock)}</div>
         <h1>What should your truck do?</h1>
         <div className="tile advisory">
-          <h3>Regional weather advisory</h3>
+          <small>Regional weather advisory</small>
           {TEXT.baselineAdvisory}
         </div>
         {s.mode === 'oact' && (

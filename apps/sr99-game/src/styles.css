@@ -62,8 +62,10 @@ p { line-height: 1.45; margin: 0.6em 0; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
 .tile { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
 .tile small { display: block; color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; }
-.tile b { font-size: var(--fs-md); }
-.tile.advisory { margin: 10px 0; }
+.tile b { display: block; font-size: var(--fs-lg); line-height: 1.25; margin-top: 2px; }
+.tile-sub { display: block; color: var(--muted); font-size: var(--fs-xs); }
+.tile.advisory { margin: 12px 0; }
+.tile.advisory small { margin-bottom: 4px; }
 .tile.advisory h3 { margin-top: 0; }
 .tile.big b.score { font-size: 2.6rem; color: var(--accent); }
 .tile.big b.score span { font-size: var(--fs-md); color: var(--muted); }
@@ -242,9 +244,9 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 .lg.closure.developing { border-top-color: var(--amber); }
 
 /* ---- mission: decision-making objectives ---- */
-.objectives { margin: 12px 0 4px; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.objectives { margin: 18px 0 4px; padding: 16px 0 0; border-top: 1px solid var(--line); }
 .objectives h2 { font-size: var(--fs-lg); margin: 0 0 2px; }
-.objectives-sub { margin: 0 0 10px; color: var(--ink); opacity: 0.9; font-size: var(--fs-sm); }
+.objectives-sub { margin: 2px 0 14px; color: var(--muted); font-size: var(--fs-sm); }
 .objectives ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .objective { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: center; }
 .objective-icon svg { width: 28px; height: 28px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -297,4 +299,7 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 .detail-landmark-g.river .detail-leader { stroke: #8fd0ff; }
 .river { fill: none; stroke: #3f8fc4; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
 .river-label { fill: #8fd0ff; font-size: 12px; font-style: italic; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
-.objectives + button { margin-top: 16px; }
+.objectives + button { margin-top: 20px; }
+/* Mission key facts: always one row of three; smaller values on phones. */
+.hero .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 480px) { .hero .tiles { gap: 6px; } .hero .tile { padding: 8px; } .hero .tile b { font-size: var(--fs-sm); white-space: nowrap; } }
