@@ -8,6 +8,7 @@
   --accent: #35c2e0;
   --amber: #f2a93b;
   --red: #ff5a52; /* the closure only */
+  --violet: #b394ff; /* PeMS speed sensors only */
   --radius: 14px;
   /* One type scale and two weights for the whole game (Dec 3 review). */
   --fs-xs: 0.75rem;
@@ -107,6 +108,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .timeline .tick.past { color: var(--muted); }
 .timeline .tick.active { background: var(--amber); color: #1b1103; border-color: var(--amber); font-weight: 600; }
 .timeline .tick.pems:not(.active) { border-style: dashed; }
+.timeline .tick.pems.active { background: var(--violet); border-color: var(--violet); }
 .report-summary { font-size: var(--fs-md); margin: 10px 0 4px; }
 
 /* ---- map ---- */
@@ -130,7 +132,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .city text { fill: #c3d6df; font-size: 14px; font-weight: 600; paint-order: stroke; stroke: #0a1c2a; stroke-width: 3px; }
 .report circle, .report rect { fill: var(--amber); stroke: #0a1c2a; stroke-width: 1.5; }
 .report .leader { stroke: var(--amber); stroke-width: 1.2; }
-.report.pems .leader { stroke: #c9d3d9; }
+.report.pems .leader { stroke: var(--violet); }
+.report.pems .pulse { stroke: var(--violet); }
 .report .badge { fill: #1b1103; font-size: 12px; font-weight: 600; pointer-events: none; }
 .report.current circle:not(.pulse), .report.current rect { stroke: #fff; stroke-width: 2; }
 .detail-bg { fill: #071521; stroke: var(--line); }
@@ -146,7 +149,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .lg-icon { width: 18px; height: 18px; flex: 0 0 auto; overflow: visible; }
 .map-note-text { color: var(--muted); font-size: var(--fs-xs); margin: 6px 0 0; }
 .timeline .tick b { color: inherit; opacity: 0.7; margin-right: 2px; }
-.report.pems circle:not(.pulse), .report.pems rect { fill: #c9d3d9; }
+.report.pems circle:not(.pulse), .report.pems rect { fill: var(--violet); }
 .report .pulse { fill: none; stroke: var(--amber); stroke-width: 2; animation: pulse 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes pulse { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(1.6); } }
 .truck { transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
