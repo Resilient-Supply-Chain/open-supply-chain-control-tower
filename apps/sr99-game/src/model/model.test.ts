@@ -158,6 +158,9 @@ describe('scenario data', () => {
     expect(SCENARIO.weather.prior_flood_reports).toHaveLength(2);
     expect(SCENARIO.weather.soil_moisture_pct_prior_window).toBe(93.48);
     expect(SCENARIO.weather.soil_moisture_prior_n).toBe(46);
+    // "Wetter than" in the game does not count January 15 itself.
+    expect(SCENARIO.weather.soil_moisture_wetter_than_pct_prior_window).toBe(91.3);
+    expect(SCENARIO.weather.soil_moisture_wetter_than_pct_full_period).toBe(91.74);
   });
   it('has strictly increasing road measures', () => {
     for (const line of [SCENARIO.map.sr99, SCENARIO.map.i5]) {

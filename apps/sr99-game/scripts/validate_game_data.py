@@ -125,8 +125,10 @@ check("prior-window n", len(prior_sm), w["soil_moisture_prior_n"])
 check("prior-window percentile", round(100 * sum(v <= sm15 for v in prior_sm) / len(prior_sm), 2), w["soil_moisture_pct_prior_window"], 0.01)
 check("full-period n", len(full_sm), w["soil_moisture_full_n"])
 check("full-period percentile", round(100 * sum(v <= sm15 for v in full_sm) / len(full_sm), 2), w["soil_moisture_pct_full_period"], 0.01)
-strict = round(100 * sum(v < sm15 for v in prior_sm) / len(prior_sm), 1)
-print(f"      note: percentile counts days <= Jan 15 (Jan 15 itself included); strictly wetter-than share is {strict}%")
+check("prior-window wetter-than share (Jan 15 not counted; shown in the game)",
+      round(100 * sum(v < sm15 for v in prior_sm) / len(prior_sm), 2), w["soil_moisture_wetter_than_pct_prior_window"], 0.01)
+check("full-period wetter-than share (Jan 15 not counted; shown in the game)",
+      round(100 * sum(v < sm15 for v in full_sm) / len(full_sm), 2), w["soil_moisture_wetter_than_pct_full_period"], 0.01)
 
 print("\n== Freight context (Caltrans Truck AADT)")
 fr = SCEN["freight"]

@@ -132,9 +132,9 @@ export function Dispatch({ s, dispatch }: P) {
             <h3>{TEXT.oactCard.headline}</h3>
             <div className="drivers">{TEXT.oactCard.drivers.map((d) => <span key={d} className="tag soft">{d}</span>)}</div>
             <ul className="stats">
-              <li><b>{w.ar_days} of the last {w.window_days} days</b> had atmospheric-river storms</li>
+              <li><b>{w.ar_days} of the last {w.window_days} days</b> had atmospheric-river conditions</li>
               <li><b>{w.prior_flood_reports.length} flooding reports</b> at the Woodbridge Rd off-ramp on January 15</li>
-              <li>Soil on January 15 was wetter than about <b>{Math.round(w.soil_moisture_pct_prior_window)}%</b> of county-days from December 1 to January 15 ({w.soil_moisture_prior_n} county-days compared)</li>
+              <li>Soil on January 15 was wetter than about <b>{Math.round(w.soil_moisture_wetter_than_pct_prior_window)}%</b> of county-days from December 1 to January 15 ({w.soil_moisture_prior_n} county-days compared)</li>
             </ul>
             <p>{TEXT.oactCard.action}</p>
           </div>
@@ -366,8 +366,8 @@ export function Debrief({ s, dispatch }: P) {
           <p>
             At noon, {estimatedCount} of the {SCENARIO.detector_contrast_noon.length} sensors around the closure had
             no real readings (0% observed), so PeMS filled them in with estimates. The nearby truck count
-            ({SCENARIO.freight.location}) is a yearly average of {SCENARIO.freight.truck_aadt.toLocaleString('en-US')} trucks
-            a day, not the number of trucks the flood actually affected. No reopening time is confirmed.
+            ({SCENARIO.freight.location}) is a Caltrans estimate of about {(Math.round(SCENARIO.freight.truck_aadt / 100) * 100).toLocaleString('en-US')} trucks
+            a day (an annual estimate based on an older count), not the number of trucks the flood actually affected. No reopening time is confirmed.
           </p>
           <div className="table-scroll">
             <table className="cards">
@@ -384,8 +384,8 @@ export function Debrief({ s, dispatch }: P) {
             </table>
           </div>
           <p className="note">
-            Weather: {w.ar_days} of the {w.window_days} days before had an atmospheric-river storm. Compared with
-            all December–March days, January 15 soil was wetter than about {Math.round(w.soil_moisture_pct_full_period)}% of them.
+            Weather: {w.ar_days} of the {w.window_days} days before had atmospheric-river conditions. Compared with
+            all December–March days, January 15 soil was wetter than about {Math.round(w.soil_moisture_wetter_than_pct_full_period)}% of them.
             That comparison uses later dates too, so it appears only here in the debrief. The OACT card used the
             earlier-days-only figure, and assumes the card was ready by {ampm(SIMULATION.planningClock)}.
           </p>

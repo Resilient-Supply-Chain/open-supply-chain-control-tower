@@ -198,6 +198,10 @@ def main():
             "soil_moisture_prior_n": int(len(prior)),
             "soil_moisture_pct_full_period": round(100 * float((full <= sm15).mean()), 2),
             "soil_moisture_full_n": int(len(full)),
+            # Share of days strictly drier than January 15 (January 15 itself not counted);
+            # this is what "wetter than about N%" in the game means.
+            "soil_moisture_wetter_than_pct_prior_window": round(100 * float((prior < sm15).mean()), 2),
+            "soil_moisture_wetter_than_pct_full_period": round(100 * float((full < sm15).mean()), 2),
         },
         "freight": {"year": 2023, "location": near["DESCRIPTION"], "abs_pm": round(float(near["abs_pm_est"]), 2),
                     "truck_aadt": int(near["TOT_TRK_AADT"]), "truck_share_pct": float(near["TRK_PERCENT_TOT"]),

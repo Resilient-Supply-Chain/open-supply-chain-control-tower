@@ -6,7 +6,7 @@ Checked December 3, 2026, against branch `feat/sr99-game-friendlier`.
 
 The road reports, sensor readings, weather figures and truck count in the game are real
 records, and every number the game shows matches its source file. Three sentences in the game
-say slightly more than the data supports (see *Issues*). Scores, costs, delays, the truck and its
+said slightly more than the data supports; they have been reworded (see *Issues*). Scores, costs, delays, the truck and its
 schedule are design assumptions, not data, and the game already says so.
 
 ## How it was checked
@@ -41,7 +41,7 @@ reporting, not a fresh download.
 | "At 17:00 … 68.7 mph, only 11 vehicles" | PeMS 1006610 | Match |
 | 2 flooding reports at the Woodbridge Rd off-ramp on Jan 15 | CHP incidents 21406200 (01:13), 21406552 (07:25) | Match |
 | 13 of the last 14 days with an AR | ERA5-derived county-day data, San Joaquin, Jan 2–15 | Match (see issue 2) |
-| Soil wetter than about 93% / 93% of days | Same dataset, ERA5 0–7 cm soil water | Match as computed (see issue 3) |
+| Soil wetter than about 91% / 92% of days | Same dataset, ERA5 0–7 cm soil water | Match (see issue 3) |
 | 11,524 trucks a day near Lodi | Caltrans Truck AADT, "LODI, JCT. RTE. 12 EAST" | Match (see issue 1) |
 | Closure span Turner Rd–Peltier Rd (abs PM 267.0–270.3); landmark postmiles | PeMS station names, CHP locations, OSM (Beckman Rd) | Consistent (Turner 267.1, Woodbridge 268.2, Acampo 269.5, Peltier 270.3) |
 | Town postmiles on the trip strip | Caltrans SHN postmile layer (`scripts/fetch_trip_towns.py`) | From the layer directly |
@@ -66,21 +66,22 @@ reporting, not a fresh download.
   ([Caltrans](https://dot.ca.gov/ctnews/archive/2023-01/news/10-d10-storms)). It is a different
   day, so it does not conflict with the game.
 
-## Issues
+## Issues (all three fixed in the game)
 
 1. **The truck count is an old estimate carried forward.** Caltrans lists exactly 11,524 trucks
    a day (13.4% of 86,000 vehicles) at this location in all four files, 2021 to 2024, with code
    `E` (estimated) and count year `03` (2003). The game calls it "a yearly average of 11,524
-   trucks a day". *Suggested:* "Caltrans estimates about 11,500 trucks a day here (an annual
-   estimate based on an older count)."
+   trucks a day". *Now:* "a Caltrans estimate of about 11,500 trucks a day (an annual estimate
+   based on an older count)".
 2. **"Atmospheric-river storms" is a bit strong.** The dataset labels a day AR1–AR4 from that
    day's maximum IVT alone: 250 kg/m/s or more counts as AR1. The Ralph AR scale also uses
-   duration. *Suggested:* "13 of the last 14 days had atmospheric-river conditions" (OACT card and
+   duration. *Now:* "13 of the last 14 days had atmospheric-river conditions" (OACT card and
    debrief note).
 3. **"Wetter than about 93%" counts January 15 itself.** The percentile is the share of days at
    or below January 15. Strictly wetter-than gives 91.3% (Dec 1–Jan 15, n = 46) and 91.7%
-   (Dec–Mar, n = 121). *Suggested:* say "about 91%" and "about 92%", or "as wet as or wetter
-   than about 93%".
+   (Dec–Mar, n = 121). *Now:* the game shows these strict shares, "about 91%" (OACT card) and
+   "about 92%" (debrief), from new fields `soil_moisture_wetter_than_pct_*` that the validator
+   also checks.
 
 Already disclosed in the game, no change needed:
 
