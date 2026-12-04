@@ -234,7 +234,11 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
     border-top: 1px solid var(--line); backdrop-filter: blur(8px);
   }
   .replay-bar .bar-clock { color: var(--amber); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: auto; font-size: var(--fs-sm); }
-  .replay-bar button { padding: 10px 12px; }
+  .replay-bar { gap: 6px; }
+  .replay-bar button { padding: 10px 11px; white-space: nowrap; line-height: 1.25; }
+  .replay-bar .bar-clock { display: flex; flex-direction: column; line-height: 1.15; }
+  .replay-bar .bar-clock small { color: var(--muted); font-weight: 500; }
+  .replay-bar .bar-play { min-width: 44px; padding: 10px 0; align-self: stretch; }
   #decision { scroll-margin-top: 12px; }
 
   /* Charts: larger axis labels when the SVG is scaled down. */

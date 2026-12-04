@@ -249,9 +249,15 @@ export function Replay({ s, dispatch }: P) {
         </details>
       </section>
       {createPortal(<nav className="replay-bar" aria-label="Replay controls">
-        <span className="bar-clock">{hhmm(e.time)} · {s.step + 1}/{steps.length}</span>
+        <span className="bar-clock">{hhmm(e.time)}<small>{s.step + 1}/{steps.length}</small></span>
         {s.step > 0 && <button onClick={() => seek(s.step - 1)} aria-label="Previous update">←</button>}
         {!locked && <button className="primary" onClick={() => seek(s.step + 1)}>Next →</button>}
+        {!locked && (
+          <button className="bar-play" aria-pressed={playing} aria-label={playing ? 'Pause replay' : 'Play replay'}
+            onClick={() => setPlaying((p) => !p)}>
+            {playing ? '❚❚' : '▶'}
+          </button>
+        )}
         {!locked && <button onClick={() => seek(steps.length - 1)}>Skip to {hhmm(steps[steps.length - 1].time)}</button>}
         {locked && (
           <button className="primary"
