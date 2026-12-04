@@ -23,14 +23,15 @@ anything else is dropped. The web app never returns stored data (`doGet` is a he
    the data.
 2. Extensions → Apps Script. Replace the editor's contents with `Code.gs`. Save.
 3. Choose `setup` in the function menu and click Run. Approve the permission prompt (the
-   script only touches this spreadsheet). A `runs` sheet with a header row appears.
+   script only touches this spreadsheet). A `runs` sheet with a header row appears, plus a
+   `column guide` tab explaining every column and code.
 4. Optional: run `testAppend`; one test row (`P-TEST`) appears. Delete it afterwards.
 5. Deploy → New deployment → type **Web app**. Execute as: **Me**. Who has access:
    **Anyone**. Deploy and copy the URL ending in `/exec`.
 6. Put that URL in `VITE_LOG_ENDPOINT` in the game's `.env.production` and redeploy the game.
 
 After editing `Code.gs`: paste the new version, run `setup` once (it updates the header row
-if columns were added), then Deploy → Manage deployments → edit (pencil) → Version: **New
+if columns were added and rewrites the `column guide` tab), then Deploy → Manage deployments → edit (pencil) → Version: **New
 version** → Deploy. The `/exec` URL stays the same.
 
 ## Limits

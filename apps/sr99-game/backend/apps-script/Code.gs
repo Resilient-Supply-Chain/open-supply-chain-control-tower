@@ -36,38 +36,56 @@ const ENUMS = {
   device: ['mobile', 'tablet', 'desktop'],
 };
 
-/** Sheet columns, in order. Each entry: [column name, function(record) -> cell value]. */
+/** Sheet columns, in order: [column name, function(record) -> cell value, meaning for the guide tab]. */
 const COLUMNS = [
-  ['received_at', (r) => new Date()],
-  ['player_id', (r) => r.player_id],
-  ['run_id', (r) => r.run_id],
-  ['run_number', (r) => r.run_number],
-  ['started_at', (r) => r.started_at],
-  ['finished_at', (r) => r.finished_at],
-  ['mode', (r) => r.mode],
-  ['alternate_feasible', (r) => r.feasible],
-  ['choice_0730', (r) => r.choice],
-  ['choice_1511', (r) => r.tactical],
-  ['outcome', (r) => r.outcome],
-  ['score', (r) => r.score],
-  ['safety_score', (r) => r.safety_score],
-  ['delay_score', (r) => r.delay_score],
-  ['cost_score', (r) => r.cost_score],
-  ['extra_cost_usd', (r) => r.extra_cost_usd],
-  ['extra_delay_hours', (r) => r.extra_delay_hours],
-  ['safety_penalty', (r) => r.safety_penalty],
-  ['sec_mission', (r) => r.seconds.mission],
-  ['sec_weather', (r) => r.seconds.weather],
-  ['sec_decide', (r) => r.seconds.decide],
-  ['sec_replay', (r) => r.seconds.replay],
-  ['replay_steps_viewed', (r) => r.replay_steps_viewed],
-  ['used_autoplay', (r) => r.used_autoplay],
-  ['role', (r) => r.role],
-  ['device', (r) => r.device],
-  ['viewport', (r) => r.viewport],
-  ['app_version', (r) => r.app_version],
-  ['schema', (r) => r.schema],
+  ['received_at', (r) => new Date(), 'When the collector stored the row (spreadsheet time zone).'],
+  ['player_id', (r) => r.player_id, 'Anonymous random ID kept in the player\'s browser. Same phone and browser = same ID across runs. Shown to the player on the mission and debrief screens.'],
+  ['run_id', (r) => r.run_id, 'Unique ID of this run. One row per run; resends are ignored.'],
+  ['run_number', (r) => r.run_number, 'This player\'s 1st, 2nd, 3rd ... finished run on this device.'],
+  ['started_at', (r) => r.started_at, 'When the player picked a mode (UTC, ISO 8601).'],
+  ['finished_at', (r) => r.finished_at, 'When the debrief appeared (UTC, ISO 8601).'],
+  ['mode', (r) => r.mode, 'standard = usual weather advisory only; oact = the same plus the OACT risk card.'],
+  ['alternate_feasible', (r) => r.feasible, 'Advanced setting "Pretend a safe alternate route (I-5) is open". TRUE = what-if with I-5 open (the default).'],
+  ['choice_0730', (r) => r.choice, 'The 7:30 am dispatch decision. Codes below.'],
+  ['choice_1511', (r) => r.tactical, 'The decision at the 15:11 closure. Codes below.'],
+  ['outcome', (r) => r.outcome, 'The ending the two choices led to. Codes below.'],
+  ['score', (r) => r.score, 'Resilience score 0-100, higher is better: 100 - (0.5 x safety penalty + 0.3 x delay % of 12 h + 0.2 x cost % of $5,000).'],
+  ['safety_score', (r) => r.safety_score, 'Safety bar on the debrief, 0-100, higher is better (= 100 - safety_penalty).'],
+  ['delay_score', (r) => r.delay_score, 'Delay bar on the debrief, 0-100, higher is better (12 h of extra delay = 0).'],
+  ['cost_score', (r) => r.cost_score, 'Cost bar on the debrief, 0-100, higher is better ($5,000 of extra cost = 0).'],
+  ['extra_cost_usd', (r) => r.extra_cost_usd, 'Modeled extra cost of this ending, US dollars. A game design value, not a measured loss.'],
+  ['extra_delay_hours', (r) => r.extra_delay_hours, 'Modeled extra delay of this ending, hours. A game design value.'],
+  ['safety_penalty', (r) => r.safety_penalty, 'Modeled safety penalty of this ending, 0-100, lower is better. A game design value.'],
+  ['sec_mission', (r) => r.seconds.mission, 'Seconds on the mission (start) screen before picking a mode.'],
+  ['sec_weather', (r) => r.seconds.weather, 'Seconds on the weather screen.'],
+  ['sec_decide', (r) => r.seconds.decide, 'Seconds on the 7:30 decision screen.'],
+  ['sec_replay', (r) => r.seconds.replay, 'Seconds on the replay screen, up to the 15:11 decision.'],
+  ['replay_steps_viewed', (r) => r.replay_steps_viewed, 'How many of the 8 replay steps (10:28 to 15:11) the player looked at.'],
+  ['used_autoplay', (r) => r.used_autoplay, 'TRUE if the player pressed Play to step through the replay automatically.'],
+  ['role', (r) => r.role, 'Optional self-reported role. Not asked in the current game, so blank.'],
+  ['device', (r) => r.device, 'mobile (< 768 px wide), tablet (touch screen < 1200 px) or desktop.'],
+  ['viewport', (r) => r.viewport, 'Browser window size in CSS pixels, width x height.'],
+  ['app_version', (r) => r.app_version, 'Game version that sent the row.'],
+  ['schema', (r) => r.schema, 'Record format version.'],
 ];
+
+/** Codes used in choice_0730, choice_1511 and outcome, for the guide tab. */
+const CODES = [
+  ['choice_0730', 'proceed', 'Go ahead on SR-99'],
+  ['choice_0730', 'stage', 'Wait somewhere safe first'],
+  ['choice_0730', 'review_alternate', 'Check I-5 as a backup'],
+  ['choice_1511', 'hold', 'Wait safely before the closure (after going ahead)'],
+  ['choice_1511', 'review_authorized_diversion', 'Ask to take an approved detour (after going ahead)'],
+  ['choice_1511', 'continue_safe_hold', 'Stay at the safe spot (after waiting first)'],
+  ['choice_1511', 'complete_review', 'See how the I-5 check worked out (after checking I-5)'],
+  ['outcome', 'proceed_hold', 'Went ahead, then waited before the closure ($3,800, 9.5 h, penalty 50, score 36)'],
+  ['outcome', 'proceed_review_failed_hold', 'Detour not confirmed, so you waited ($3,950, 10 h, penalty 50, score 34)'],
+  ['outcome', 'stage_hold', 'Waited somewhere safe ahead of time ($600, 6 h, penalty 10, score 78)'],
+  ['outcome', 'review_feasible', 'Switched early to an open alternate route, what-if ($900, 3 h, penalty 15, score 81)'],
+  ['outcome', 'proceed_divert_feasible', 'Detoured late to an open alternate route, what-if ($2,600, 7 h, penalty 45, score 50)'],
+  ['outcome', 'review_unavailable_stage', 'I-5 not confirmed, so you waited somewhere safe ($750, 6.5 h, penalty 10, score 76)'],
+];
+const GUIDE_SHEET_NAME = 'column guide';
 
 // ---------------------------------------------------------------------------------------------
 
@@ -108,10 +126,46 @@ function doGet() {
   return reply_(true, 'oact-sr99-log v' + SCHEMA_VERSION);
 }
 
-/** Run once from the editor (and again after updating this file): creates or updates the header row. */
+/**
+ * Run once from the editor (and again after updating this file): creates or updates the
+ * header row of "runs" and rewrites the "column guide" tab.
+ */
 function setup() {
   const s = sheet_();
-  console.log('Sheet ready: ' + s.getName() + ', columns: ' + COLUMNS.length);
+  writeGuide_();
+  console.log('Sheet ready: ' + s.getName() + ', columns: ' + COLUMNS.length + '; guide tab updated');
+}
+
+/** The "column guide" tab: what each column of "runs" means, then the codes. Rewritten each time. */
+function writeGuide_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const g = ss.getSheetByName(GUIDE_SHEET_NAME) || ss.insertSheet(GUIDE_SHEET_NAME);
+  g.clear();
+  const rows = [
+    ['OACT SR-99 game play log: one row per finished run in the "runs" tab.', '', ''],
+    ['Players share these anonymous records by leaving the box on the mission screen ticked. No names, emails or free text. Costs, delays and penalties are simulated game values, not real losses.', '', ''],
+    ['', '', ''],
+    ['Column', 'Letter', 'Meaning'],
+  ];
+  COLUMNS.forEach(([name, , meaning], i) => rows.push([name, columnLetter_(i + 1), meaning]));
+  rows.push(['', '', ''], ['Column', 'Code', 'Meaning']);
+  CODES.forEach((c) => rows.push(c));
+  g.getRange(1, 1, rows.length, 3).setValues(rows).setVerticalAlignment('top').setWrap(true);
+  const colHead = 4;
+  const codeHead = colHead + COLUMNS.length + 2;
+  [colHead, codeHead].forEach((r) => g.getRange(r, 1, 1, 3).setFontWeight('bold').setBackground('#e9f2f3'));
+  g.getRange(1, 1).setFontWeight('bold');
+  g.getRange(1, 1, 2, 3).setWrap(false);
+  g.setColumnWidth(1, 190);
+  g.setColumnWidth(2, 210);
+  g.setColumnWidth(3, 620);
+  g.setFrozenRows(colHead);
+}
+
+function columnLetter_(n) {
+  let out = '';
+  for (; n > 0; n = Math.floor((n - 1) / 26)) out = String.fromCharCode(65 + ((n - 1) % 26)) + out;
+  return out;
 }
 
 /** Run from the editor to check the pipeline end to end; appends one row marked as a test. */
