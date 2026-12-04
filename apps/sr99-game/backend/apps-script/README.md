@@ -8,8 +8,10 @@ appends it to a Google Sheet. The game posts to it only when the player leaves t
 
 One row per run in the `runs` sheet: an anonymous random player ID (for example `P-7K3Q`, kept
 in the player's browser so a second run gets the same ID), run number, start and finish times,
-mode, the 7:30 and 15:11 choices, outcome, score and its three parts (safety, delay, cost,
-each 0–100 as on the debrief bars), seconds on each screen, replay steps viewed,
+mode, the 7:30 and 15:11 choices, outcome, score, its three parts (`safety_score`,
+`delay_score`, `cost_score`, each 0–100 as on the debrief bars), the modeled estimates behind
+them (`extra_cost_usd`, `extra_delay_hours`, `safety_penalty` 0–100, as on the debrief tiles;
+simulated design values, not measured losses), seconds on each screen, replay steps viewed,
 whether autoplay was used, an optional role, device class, viewport size and app version.
 
 No names, emails, IP addresses or free text. Every field is checked against a whitelist and

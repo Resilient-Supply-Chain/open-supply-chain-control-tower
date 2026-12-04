@@ -2,7 +2,8 @@
  * Anonymous play log. When the player leaves "share my anonymous choices" ticked (the default),
  * each finished run is posted once to the team's Google Apps Script collector
  * (backend/apps-script). The record holds a random player ID kept in this browser, the run's
- * choices, outcome, score and its safety / delay / cost parts, timings, and the device class. No names, emails or free text.
+ * choices, outcome, score with its safety / delay / cost parts and the modeled estimates behind
+ * them (extra cost, extra delay, safety penalty), timings, and the device class. No names, emails or free text.
  *
  * Nothing is sent when VITE_LOG_ENDPOINT is unset (local development, tests) or the box is
  * unticked. Failed sends wait in localStorage and are retried on the next page load; the
@@ -36,9 +37,13 @@ export interface LogRecord {
   outcome: OutcomeId;
   score: number;
   /** The debrief's three bars, each 0-100, higher is better. */
-  safety: number;
-  delay: number;
-  cost: number;
+  safety_score: number;
+  delay_score: number;
+  cost_score: number;
+  /** The modeled estimates behind them, as on the debrief tiles. */
+  extra_cost_usd: number;
+  extra_delay_hours: number;
+  safety_penalty: number;
   seconds: { mission: number; weather: number; decide: number; replay: number };
   replay_steps_viewed: number;
   used_autoplay: boolean;
@@ -166,7 +171,7 @@ function finish(s: GameState): void {
     tactical: s.tactical!,
     outcome: s.outcome!,
     score: score(OUTCOMES[s.outcome!]),
-    ...subScores(OUTCOMES[s.outcome!]),
+    ...scoreParts(s.outcome!),
     seconds: Object.fromEntries(SCREEN_KEYS.map((k, i) => [k, secs(i)])) as LogRecord['seconds'],
     replay_steps_viewed: t.steps.size,
     used_autoplay: t.autoplay,
@@ -176,6 +181,19 @@ function finish(s: GameState): void {
     app_version: __APP_VERSION__,
   };
   queue(rec);
+}
+
+function scoreParts(id: OutcomeId) {
+  const o = OUTCOMES[id];
+  const sub = subScores(o);
+  return {
+    safety_score: sub.safety,
+    delay_score: sub.delay,
+    cost_score: sub.cost,
+    extra_cost_usd: o.incrementalCostUsd,
+    extra_delay_hours: o.additionalDelayHours,
+    safety_penalty: o.riskPenalty,
+  };
 }
 
 function deviceClass(): LogRecord['device'] {

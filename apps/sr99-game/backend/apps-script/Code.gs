@@ -50,9 +50,12 @@ const COLUMNS = [
   ['choice_1511', (r) => r.tactical],
   ['outcome', (r) => r.outcome],
   ['score', (r) => r.score],
-  ['safety', (r) => r.safety],
-  ['delay', (r) => r.delay],
-  ['cost', (r) => r.cost],
+  ['safety_score', (r) => r.safety_score],
+  ['delay_score', (r) => r.delay_score],
+  ['cost_score', (r) => r.cost_score],
+  ['extra_cost_usd', (r) => r.extra_cost_usd],
+  ['extra_delay_hours', (r) => r.extra_delay_hours],
+  ['safety_penalty', (r) => r.safety_penalty],
   ['sec_mission', (r) => r.seconds.mission],
   ['sec_weather', (r) => r.seconds.weather],
   ['sec_decide', (r) => r.seconds.decide],
@@ -126,9 +129,12 @@ function testAppend() {
     tactical: 'continue_safe_hold',
     outcome: 'stage_hold',
     score: 80,
-    safety: 90,
-    delay: 50,
-    cost: 88,
+    safety_score: 90,
+    delay_score: 50,
+    cost_score: 88,
+    extra_cost_usd: 600,
+    extra_delay_hours: 6,
+    safety_penalty: 10,
     seconds: { mission: 10, weather: 20, decide: 30, replay: 60 },
     replay_steps_viewed: 8,
     used_autoplay: false,
@@ -163,9 +169,12 @@ function validate_(x) {
   if (!oneOf(x.tactical, ENUMS.tactical)) return 'bad_tactical';
   if (!oneOf(x.outcome, ENUMS.outcome)) return 'bad_outcome';
   if (typeof x.score !== 'number' || !isFinite(x.score) || x.score < 0 || x.score > 100) return 'bad_score';
-  for (const k of ['safety', 'delay', 'cost']) {
+  for (const k of ['safety_score', 'delay_score', 'cost_score', 'safety_penalty']) {
     if (!int(x[k], 0, 100)) return 'bad_' + k;
   }
+  const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+  if (!num(x.extra_cost_usd, 0, 1000000)) return 'bad_extra_cost_usd';
+  if (!num(x.extra_delay_hours, 0, 1000)) return 'bad_extra_delay_hours';
 
   const s = x.seconds;
   if (!s || typeof s !== 'object') return 'bad_seconds';
@@ -195,9 +204,12 @@ function validate_(x) {
     tactical: x.tactical,
     outcome: x.outcome,
     score: Math.round(x.score * 10) / 10,
-    safety: x.safety,
-    delay: x.delay,
-    cost: x.cost,
+    safety_score: x.safety_score,
+    delay_score: x.delay_score,
+    cost_score: x.cost_score,
+    extra_cost_usd: x.extra_cost_usd,
+    extra_delay_hours: x.extra_delay_hours,
+    safety_penalty: x.safety_penalty,
     seconds: secs,
     replay_steps_viewed: x.replay_steps_viewed,
     used_autoplay: x.used_autoplay,
