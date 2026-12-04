@@ -58,6 +58,9 @@ export interface Scenario {
     soil_moisture_prior_n: number;
     soil_moisture_pct_full_period: number;
     soil_moisture_full_n: number;
+    /** Share of days strictly drier than January 15 (January 15 itself not counted). */
+    soil_moisture_wetter_than_pct_prior_window: number;
+    soil_moisture_wetter_than_pct_full_period: number;
   };
   freight: { year: number; location: string; abs_pm: number; truck_aadt: number; truck_share_pct: number; note: string };
   sources: string[];

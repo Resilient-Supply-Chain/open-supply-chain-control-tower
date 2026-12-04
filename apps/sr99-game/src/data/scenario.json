@@ -6338,6 +6338,10 @@
     "abs_pm": 267.1
    },
    {
+    "name": "Beckman Rd",
+    "abs_pm": 267.3
+   },
+   {
     "name": "Frontage Rd",
     "abs_pm": 267.6
    },
@@ -6413,7 +6417,7 @@
    "incident_id": 21409663,
    "detail_id": 85512585,
    "place": "Frontage Road",
-   "summary": "Freeway reported open, off-ramp closed",
+   "summary": "Highway still open; only the Frontage Rd exit closed",
    "abs_pm": 267.6,
    "source_type": "CHP dispatcher log"
   },
@@ -6867,7 +6871,9 @@
   "soil_moisture_pct_prior_window": 93.48,
   "soil_moisture_prior_n": 46,
   "soil_moisture_pct_full_period": 92.56,
-  "soil_moisture_full_n": 121
+  "soil_moisture_full_n": 121,
+  "soil_moisture_wetter_than_pct_prior_window": 91.3,
+  "soil_moisture_wetter_than_pct_full_period": 91.74
  },
  "freight": {
   "year": 2023,
@@ -6884,6 +6890,7 @@
   "data/raw/sr99_jan2023/chp_incident_detail_sr99_flood_closure_2023-01-09_16.csv",
   "data/raw/sr99_jan2023/truck_aadt_sr99_2021-2024.csv",
   "Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv",
-  "Caltrans SHN Postmiles Tenth (gisdata.dot.ca.gov), SR-99 and I-5 geometry"
+  "Caltrans SHN Postmiles Tenth (gisdata.dot.ca.gov), SR-99 and I-5 geometry",
+  "Mokelumne River: © OpenStreetMap contributors (ODbL 1.0), openstreetmap.org/copyright"
  ]
 }

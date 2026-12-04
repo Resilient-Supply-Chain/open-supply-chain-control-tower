@@ -52,13 +52,21 @@ export default function App() {
     <div className={`app mode-${s.mode} screen-${s.screen}`}>
       <header className="topbar">
         <div className="brand"><span className="logo">OACT</span><span>Transportation resilience · SR-99 replay</span></div>
-        <nav className="steps" aria-label="Progress">
-          {SCREEN_TITLES.map((t, i) => (
-            <span key={t} className={`${i === s.screen ? 'active' : ''} ${i < s.screen ? 'done' : ''}`}>
-              <i>{i}</i>{t}
-            </span>
-          ))}
-        </nav>
+        <div className="topbar-right">
+          {s.screen >= 1 && s.screen <= 3 && (
+            <button className="back" onClick={() => dispatch({ type: 'back' })}
+              title={s.screen === 3 ? 'Your plan will be cleared so you can choose again' : undefined}>
+              ← Back to {SCREEN_TITLES[s.screen - 1]}
+            </button>
+          )}
+          <nav className="steps" aria-label="Progress">
+            {SCREEN_TITLES.map((t, i) => (
+              <span key={t} className={`${i === s.screen ? 'active' : ''} ${i < s.screen ? 'done' : ''}`}>
+                <i>{i}</i>{t}
+              </span>
+            ))}
+          </nav>
+        </div>
       </header>
       <main key={s.screen} className="stage">
         <Screen s={s} dispatch={dispatch} />

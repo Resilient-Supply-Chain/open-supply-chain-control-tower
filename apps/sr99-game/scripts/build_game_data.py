@@ -44,7 +44,7 @@ REPLAY = [
     ("flood_report", 85509700, "Acampo–Peltier", "Flooding reported approaching the northbound highway"),
     ("closure_record", None, "Frontage Road", "Closure incident opened; extent not yet established"),
     ("shutdown_request", 85512166, "Mokelumne River area", "Officer requested to shut down northbound SR-99"),
-    ("ramp_restriction", 85512585, "Frontage Road", "Freeway reported open, off-ramp closed"),
+    ("ramp_restriction", 85512585, "Frontage Road", "Highway still open; only the Frontage Rd exit closed"),
     ("turner_ramp", 85514577, "Turner Road", "Turner Road on-ramp to northbound closed"),
     ("beckman_ramp", 85514795, "Beckman Road", "Beckman Road on-ramp to northbound closed"),
     ("lane_lock", 85515174, "Turner Road", "Northbound lanes reported closed at Turner"),
@@ -57,8 +57,11 @@ LATER = [
     ("continued_flooding", 85521314, "Peltier area", "Roadway flooding reported; signs up"),
 ]
 # Named places on the SR-99 slice, by absolute postmile (from PeMS station names / CHP).
+# Beckman Rd: CHP entries name a "Beckman" on-ramp to NB SR-99; OpenStreetMap's Beckman Road
+# meets the NB on-ramp PeMS lists at abs PM 267.27 (38.1441, -121.2607), just north of Turner Rd.
 LANDMARKS = [
-    ("Turner Rd", 267.1), ("Frontage Rd", 267.6), ("Woodbridge Rd", 268.2),
+    ("Turner Rd", 267.1), ("Beckman Rd", 267.3), ("Frontage Rd", 267.6),
+    ("Woodbridge Rd", 268.2),
     ("Acampo Rd", 269.5), ("Peltier Rd", 270.3),
 ]
 CITIES = [
@@ -195,6 +198,10 @@ def main():
             "soil_moisture_prior_n": int(len(prior)),
             "soil_moisture_pct_full_period": round(100 * float((full <= sm15).mean()), 2),
             "soil_moisture_full_n": int(len(full)),
+            # Share of days strictly drier than January 15 (January 15 itself not counted);
+            # this is what "wetter than about N%" in the game means.
+            "soil_moisture_wetter_than_pct_prior_window": round(100 * float((prior < sm15).mean()), 2),
+            "soil_moisture_wetter_than_pct_full_period": round(100 * float((full < sm15).mean()), 2),
         },
         "freight": {"year": 2023, "location": near["DESCRIPTION"], "abs_pm": round(float(near["abs_pm_est"]), 2),
                     "truck_aadt": int(near["TOT_TRK_AADT"]), "truck_share_pct": float(near["TRK_PERCENT_TOT"]),
@@ -207,6 +214,7 @@ def main():
             "data/raw/sr99_jan2023/truck_aadt_sr99_2021-2024.csv",
             "Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv",
             "Caltrans SHN Postmiles Tenth (gisdata.dot.ca.gov), SR-99 and I-5 geometry",
+            "Mokelumne River: © OpenStreetMap contributors (ODbL 1.0), openstreetmap.org/copyright",
         ],
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

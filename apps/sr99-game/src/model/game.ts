@@ -14,7 +14,7 @@ import {
 } from './design';
 
 export type Screen = 0 | 1 | 2 | 3 | 4;
-export const SCREEN_TITLES = ['Mission', 'Storm context', 'Dispatch', 'Replay', 'Debrief'] as const;
+export const SCREEN_TITLES = ['Mission', 'Weather', 'Decide', 'Replay', 'Debrief'] as const;
 
 export interface RunRecord {
   runId: string;
@@ -40,6 +40,7 @@ export type Action =
   | { type: 'setFeasible'; feasible: boolean }
   | { type: 'start'; mode: Mode; runId: string }
   | { type: 'continue' }
+  | { type: 'back' }
   | { type: 'choose'; choice: InitialChoice }
   | { type: 'seek'; step: number }
   | { type: 'resolve'; tactical: string }
@@ -66,6 +67,12 @@ export function makeReducer(stepCount: number) {
         return s.screen === 0 ? { ...freshState(s.feasible, s.history), mode: a.mode, runId: a.runId, screen: 1 } : s;
       case 'continue':
         return s.screen === 1 ? { ...s, screen: 2 } : s;
+      case 'back':
+        // Back to the previous screen. Leaving the replay clears the plan so it can be chosen
+        // again. Once the run is resolved (debrief) the result is recorded, so there is no back.
+        if (s.screen === 1 || s.screen === 2) return { ...s, screen: (s.screen - 1) as Screen };
+        if (s.screen === 3) return { ...s, screen: 2, choice: null, step: 0 };
+        return s;
       case 'choose':
         if (s.screen !== 2 || !INITIAL_CHOICES.some((c) => c.id === a.choice)) return s;
         return { ...s, choice: a.choice, step: 0, screen: 3 };

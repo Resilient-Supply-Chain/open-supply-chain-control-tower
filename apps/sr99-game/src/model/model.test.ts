@@ -8,10 +8,10 @@ import {
   type InitialChoice,
   type OutcomeId,
 } from './design';
-import { score } from './score';
+import { score, subScores } from './score';
 import { comparisonRun, freshState, makeReducer, type GameState } from './game';
 import { fitProjection, minutesOfDay, pointAtMeasure, sliceBetween } from './geo';
-import { truckAt, truckForOutcome, TRUCK } from './truck';
+import { tripMeasure, truckAt, truckForOutcome, TRUCK } from './truck';
 import { SCENARIO } from '../data/scenario';
 
 const STEPS = SCENARIO.replay.length;
@@ -28,6 +28,11 @@ function play(mode: 'standard' | 'oact', feasible: boolean, choice: InitialChoic
 }
 
 describe('scoring', () => {
+  it.each(Object.entries(OUTCOMES))('%s sub-scores weight back to the total', (_, o) => {
+    const sub = subScores(o);
+    const total = 0.5 * sub.safety + 0.3 * sub.delay + 0.2 * sub.cost;
+    expect(Math.abs(total - score(o))).toBeLessThanOrEqual(1);
+  });
   it.each(Object.entries(OUTCOMES))('%s reproduces the v0.3 score', (_, o) => {
     expect(score(o)).toBe(o.v03Score);
   });
@@ -109,6 +114,19 @@ describe('game flow', () => {
     t = play('oact', false, 'stage', 'continue_safe_hold', t);
     expect(comparisonRun(t)).toBeNull();
   });
+  it('goes back one screen before the result, clearing the plan when leaving the replay', () => {
+    let s = reduce(freshState(), { type: 'start', mode: 'oact', runId: 'x' });
+    expect(reduce(s, { type: 'back' }).screen).toBe(0);
+    s = reduce(s, { type: 'continue' });
+    expect(reduce(s, { type: 'back' }).screen).toBe(1);
+    s = reduce(s, { type: 'choose', choice: 'proceed' });
+    s = reduce(s, { type: 'seek', step: 3 });
+    const back = reduce(s, { type: 'back' });
+    expect([back.screen, back.choice, back.step, back.mode]).toEqual([2, null, 0, 'oact']);
+    s = reduce(s, { type: 'seek', step: STEPS - 1 });
+    s = reduce(s, { type: 'resolve', tactical: 'hold' });
+    expect(reduce(s, { type: 'back' })).toBe(s);
+  });
   it('keeps only the last ten runs', () => {
     let s = freshState();
     for (let i = 0; i < 12; i++) {
@@ -140,6 +158,9 @@ describe('scenario data', () => {
     expect(SCENARIO.weather.prior_flood_reports).toHaveLength(2);
     expect(SCENARIO.weather.soil_moisture_pct_prior_window).toBe(93.48);
     expect(SCENARIO.weather.soil_moisture_prior_n).toBe(46);
+    // "Wetter than" in the game does not count January 15 itself.
+    expect(SCENARIO.weather.soil_moisture_wetter_than_pct_prior_window).toBe(91.3);
+    expect(SCENARIO.weather.soil_moisture_wetter_than_pct_full_period).toBe(91.74);
   });
   it('has strictly increasing road measures', () => {
     for (const line of [SCENARIO.map.sr99, SCENARIO.map.i5]) {
@@ -173,7 +194,25 @@ describe('geometry and truck placement', () => {
     }
     expect(truckForOutcome('proceed_hold').measure).toBeLessThan(SCENARIO.map.closure_span.begin_abs_pm);
   });
-  it('keeps staged trucks at the staging point', () => {
-    expect(truckAt('stage', '2023-01-16T15:11:00', true).measure).toBe(TRUCK.stagingMeasure);
+  it('drives staged trucks on schedule, then stops them at the staging point', () => {
+    for (const c of ['stage', 'review_alternate'] as const) {
+      for (const st of SCENARIO.replay) {
+        expect(truckAt(c, st.time, false).measure).toBeLessThanOrEqual(TRUCK.stagingMeasure);
+        expect(truckAt(c, st.time, false).measure).toBeCloseTo(Math.min(TRUCK.stagingMeasure, truckAt('proceed', st.time, false).measure), 6);
+      }
+      expect(truckAt(c, '2023-01-16T15:30:00', true)).toMatchObject({ measure: TRUCK.stagingMeasure, status: 'staged' });
+      expect(tripMeasure(c, '2023-01-16T16:00:00')).toBe(TRUCK.stagingMeasure);
+      // Parked by the time the closure is reported (last replay step).
+      expect(truckAt(c, SCENARIO.replay[SCENARIO.replay.length - 1].time, true).status).toBe('staged');
+    }
+  });
+  it('moves a proceeding truck north at every replay step on the trip strip', () => {
+    const m = SCENARIO.replay.map((st) => tripMeasure('proceed', st.time));
+    for (let i = 1; i < m.length; i++) expect(m[i]).toBeGreaterThanOrEqual(m[i - 1]);
+    expect(m[m.length - 1]).toBeLessThan(SCENARIO.map.closure_span.begin_abs_pm);
+    // Wherever the map shows the truck, the strip agrees.
+    SCENARIO.replay.forEach((st, i) => {
+      if (m[i] >= TRUCK.sliceStart) expect(truckAt('proceed', st.time, false).measure).toBeCloseTo(m[i], 6);
+    });
   });
 });
