@@ -27,6 +27,8 @@ export interface MapProps {
   truckAlert?: boolean;
   /** Makes report markers clickable; called with the 0-based replay step to show. */
   onSelectStep?: (step: number) => void;
+  /** Mark the plan's staging area (absolute postmile) with a "P". */
+  stagingMeasure?: number | null;
 }
 
 type Group = { abs_pm: number; kind: string; place: string; steps: number[] };
@@ -194,6 +196,7 @@ export function CorridorMap({
   trailFrom = null,
   truckAlert = false,
   onSelectStep,
+  stagingMeasure = null,
 }: MapProps) {
   const { map, replay } = SCENARIO;
   const proj = useMemo(() => {
@@ -266,6 +269,16 @@ export function CorridorMap({
         <path d={sr99} className="road sr99" />
 
         {trail && <path key={trail} d={trail} className="truck-trail" />}
+        {stagingMeasure !== null && (() => {
+          const [sx, sy] = proj.project(pointAtMeasure(map.sr99, stagingMeasure));
+          return (
+            <g className="staging-mark">
+              <line x1={sx} y1={sy} x2={sx + 16} y2={sy} />
+              <rect x={sx + 16} y={sy - 8} width={16} height={16} rx={3} />
+              <text x={sx + 24} y={sy + 4.5} textAnchor="middle">P</text>
+            </g>
+          );
+        })()}
         {closureState !== 'hidden' && (
           <path d={closure} className={`closure ${closureState}`} filter="url(#glow)" />
         )}
@@ -356,6 +369,7 @@ export function CorridorMap({
         {revealedStep >= 1 && (
           <li><i className="lg dot pems" />PeMS speed sensor</li>
         )}
+        {stagingMeasure !== null && <li><i className="lg staging">P</i>Staging area (your plan)</li>}
         {truckMeasure !== null && (
           <li><svg className="lg-icon" viewBox="-14 -14 28 28" aria-hidden="true"><TruckIcon /></svg>Simulated truck</li>
         )}

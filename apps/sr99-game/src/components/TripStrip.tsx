@@ -5,6 +5,7 @@
  */
 import trip from '../data/trip.json';
 import { SCENARIO } from '../data/scenario';
+import { TRUCK } from '../model/truck';
 import { TruckIcon } from './CorridorMap';
 
 const W = 400;
@@ -17,15 +18,18 @@ const x = (pm: number) => 14 + ((Math.max(LO, Math.min(HI, pm)) - LO) / (HI - LO
 const BELOW = new Set(['Tulare', 'Merced', 'Modesto', 'Lodi']);
 const SHOWN = new Set(['Bakersfield', 'Tulare', 'Fresno', 'Merced', 'Modesto', 'Lodi', 'Sacramento']);
 
-export function TripStrip({ measure, staged, closureState }: {
+export function TripStrip({ measure, staging, closureState }: {
   measure: number;
-  staged: boolean;
+  /** The plan stops at the staging area south of the closure. */
+  staging: boolean;
   closureState: 'hidden' | 'developing' | 'locked';
 }) {
   const span = SCENARIO.map.closure_span;
-  const toClosure = Math.max(0, span.begin_abs_pm - measure);
+  const target = staging ? TRUCK.stagingMeasure : span.begin_abs_pm;
+  const togo = Math.max(0, target - measure);
+  const parked = staging && togo < 0.05;
   const where = (() => {
-    if (staged) return 'Staged near Stockton';
+    if (parked) return 'Parked at the staging area';
     if (measure < 0) return 'On I-5, south of Bakersfield';
     const near = trip.towns.reduce((a, b) => (Math.abs(b.abs_pm - measure) < Math.abs(a.abs_pm - measure) ? b : a));
     if (Math.abs(near.abs_pm - measure) <= 8) return `Near ${near.name}`;
@@ -38,10 +42,10 @@ export function TripStrip({ measure, staged, closureState }: {
     <figure className="trip">
       <figcaption>
         <span>Your truck’s trip</span>
-        <b>{where} · {Math.round(toClosure)} mi to Lodi–Acampo</b>
+        <b>{parked ? where : `${where} · ${Math.round(togo)} mi to ${staging ? 'the staging area' : 'Lodi–Acampo'}`}</b>
       </figcaption>
       <svg viewBox={`0 0 ${W} 62`} role="img"
-        aria-label={`Trip strip: ${where}, about ${Math.round(toClosure)} miles south of the Lodi–Acampo closure area`}>
+        aria-label={`Trip strip: ${where}, about ${Math.round(togo)} miles to ${staging ? 'the staging area' : 'the Lodi–Acampo closure area'}`}>
         <line x1={x(LO)} y1={Y} x2={x(0)} y2={Y} className="trip-i5" />
         <line x1={x(0)} y1={Y} x2={x(HI)} y2={Y} className="trip-road" />
         {trip.towns.filter((t) => SHOWN.has(t.name)).map((t) => {
@@ -60,9 +64,15 @@ export function TripStrip({ measure, staged, closureState }: {
         {/* The covered road: a full dotted line revealed up to the truck, so it grows smoothly. */}
         <clipPath id="trip-covered">
           <rect x={x(LO)} y={0} width={W} height={60} className="trip-covered"
-            style={{ transform: `scaleX(${staged ? 0 : (tx - x(LO)) / W})`, transformOrigin: `${x(LO)}px 0` }} />
+            style={{ transform: `scaleX(${(tx - x(LO)) / W})`, transformOrigin: `${x(LO)}px 0` }} />
         </clipPath>
         <line x1={x(LO)} y1={Y} x2={x(HI)} y2={Y} className="trip-trail" clipPath="url(#trip-covered)" />
+        {staging && (
+          <g className="trip-staging">
+            <rect x={x(TRUCK.stagingMeasure) - 5} y={Y - 5} width={10} height={10} rx={2} />
+            <text x={x(TRUCK.stagingMeasure)} y={Y + 3.5} textAnchor="middle">P</text>
+          </g>
+        )}
         <g className="trip-truck" style={{ transform: `translate(${tx}px, ${Y}px) scale(0.8)` }}>
           <TruckIcon />
         </g>

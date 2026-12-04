@@ -170,9 +170,10 @@ export function Replay({ s, dispatch }: P) {
   const seek = (step: number) => { setPlaying(false); dispatch({ type: 'seek', step }); };
   // At the closure the truck on SR-99 has the closed road ahead of it.
   const closureAhead = locked && choice === 'proceed';
+  const staging = choice !== 'proceed';
   const statusText = pose.status === 'staged'
     ? (choice === 'stage' ? 'Staged' : 'Staged · checking I-5')
-    : pose.offMapSouth ? 'En route (south)' : closureAhead ? 'Closure ahead' : 'En route';
+    : pose.offMapSouth ? 'En route (south)' : closureAhead ? 'Closure ahead' : staging ? 'Heading to staging' : 'En route';
   return (
     <div className="grid two">
       <section className="panel">
@@ -194,6 +195,7 @@ export function Replay({ s, dispatch }: P) {
           trailFrom={TRUCK.sliceStart}
           truckAlert={closureAhead}
           onSelectStep={seek}
+          stagingMeasure={staging ? TRUCK.stagingMeasure : null}
         />
         <h3 className="report-summary">{e.summary}</h3>
         <p className="report-source">
@@ -217,7 +219,7 @@ export function Replay({ s, dispatch }: P) {
         </div>
         {/* At the closure the truck is on the map above and the decision needs the room. */}
         {!locked && (
-          <TripStrip measure={tripMeasure(choice, e.time)} staged={choice !== 'proceed'}
+          <TripStrip measure={tripMeasure(choice, e.time)} staging={staging}
             closureState={s.step >= 2 ? 'developing' : 'hidden'} />
         )}
         {locked && (

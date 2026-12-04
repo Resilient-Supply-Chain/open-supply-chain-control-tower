@@ -191,8 +191,15 @@ describe('geometry and truck placement', () => {
     }
     expect(truckForOutcome('proceed_hold').measure).toBeLessThan(SCENARIO.map.closure_span.begin_abs_pm);
   });
-  it('keeps staged trucks at the staging point', () => {
-    expect(truckAt('stage', '2023-01-16T15:11:00', true).measure).toBe(TRUCK.stagingMeasure);
+  it('drives staged trucks on schedule, then stops them at the staging point', () => {
+    for (const c of ['stage', 'review_alternate'] as const) {
+      for (const st of SCENARIO.replay) {
+        expect(truckAt(c, st.time, false).measure).toBeLessThanOrEqual(TRUCK.stagingMeasure);
+        expect(truckAt(c, st.time, false).measure).toBeCloseTo(truckAt('proceed', st.time, false).measure, 6);
+      }
+      expect(truckAt(c, '2023-01-16T15:30:00', true)).toMatchObject({ measure: TRUCK.stagingMeasure, status: 'staged' });
+      expect(tripMeasure(c, '2023-01-16T16:00:00')).toBe(TRUCK.stagingMeasure);
+    }
   });
   it('moves a proceeding truck north at every replay step on the trip strip', () => {
     const m = SCENARIO.replay.map((st) => tripMeasure('proceed', st.time));

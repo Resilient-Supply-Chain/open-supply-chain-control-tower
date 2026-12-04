@@ -403,3 +403,9 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-siz
 .report.clickable:hover circle:not(.pulse), .report.clickable:hover rect, .report.clickable:focus-visible circle:not(.pulse), .report.clickable:focus-visible rect { stroke: #ffffff; stroke-width: 2.5; }
 .report.clickable:focus { outline: none; }
 .play-btn { min-width: 92px; }
+/* Staging area: a "P" sign on the map, the strip and the legend */
+.staging-mark line { stroke: #e6f1f6; stroke-width: 1.2; }
+.staging-mark rect, .trip-staging rect { fill: #e6f1f6; stroke: #0a1c2a; stroke-width: 1.5; }
+.staging-mark text { fill: #0a1c2a; font-size: 12px; font-weight: 600; }
+.trip-staging text { fill: #0a1c2a; font-size: 8px; font-weight: 600; }
+.lg.staging { width: 16px; height: 16px; border: 0; border-radius: 3px; margin: 0 1px; background: #e6f1f6; color: #0a1c2a; font-style: normal; font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
