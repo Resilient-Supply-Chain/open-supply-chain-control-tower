@@ -273,9 +273,10 @@ export function CorridorMap({
           const [sx, sy] = proj.project(pointAtMeasure(map.sr99, stagingMeasure));
           return (
             <g className="staging-mark">
-              <line x1={sx} y1={sy} x2={sx + 16} y2={sy} />
-              <rect x={sx + 16} y={sy - 8} width={16} height={16} rx={3} />
-              <text x={sx + 24} y={sy + 4.5} textAnchor="middle">P</text>
+              {/* Left of the road: the truck's label sits on the right. */}
+              <line x1={sx} y1={sy} x2={sx - 16} y2={sy} />
+              <rect x={sx - 32} y={sy - 8} width={16} height={16} rx={3} />
+              <text x={sx - 24} y={sy + 4.5} textAnchor="middle">P</text>
             </g>
           );
         })()}

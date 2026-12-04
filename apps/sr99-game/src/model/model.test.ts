@@ -195,10 +195,12 @@ describe('geometry and truck placement', () => {
     for (const c of ['stage', 'review_alternate'] as const) {
       for (const st of SCENARIO.replay) {
         expect(truckAt(c, st.time, false).measure).toBeLessThanOrEqual(TRUCK.stagingMeasure);
-        expect(truckAt(c, st.time, false).measure).toBeCloseTo(truckAt('proceed', st.time, false).measure, 6);
+        expect(truckAt(c, st.time, false).measure).toBeCloseTo(Math.min(TRUCK.stagingMeasure, truckAt('proceed', st.time, false).measure), 6);
       }
       expect(truckAt(c, '2023-01-16T15:30:00', true)).toMatchObject({ measure: TRUCK.stagingMeasure, status: 'staged' });
       expect(tripMeasure(c, '2023-01-16T16:00:00')).toBe(TRUCK.stagingMeasure);
+      // Parked by the time the closure is reported (last replay step).
+      expect(truckAt(c, SCENARIO.replay[SCENARIO.replay.length - 1].time, true).status).toBe('staged');
     }
   });
   it('moves a proceeding truck north at every replay step on the trip strip', () => {

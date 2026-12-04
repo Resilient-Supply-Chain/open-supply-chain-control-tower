@@ -29,7 +29,7 @@ export function TripStrip({ measure, staging, closureState }: {
   const togo = Math.max(0, target - measure);
   const parked = staging && togo < 0.05;
   const where = (() => {
-    if (parked) return 'Parked at the staging area';
+    if (parked) return 'Parked at the staging area, south Stockton';
     if (measure < 0) return 'On I-5, south of Bakersfield';
     const near = trip.towns.reduce((a, b) => (Math.abs(b.abs_pm - measure) < Math.abs(a.abs_pm - measure) ? b : a));
     if (Math.abs(near.abs_pm - measure) <= 8) return `Near ${near.name}`;
