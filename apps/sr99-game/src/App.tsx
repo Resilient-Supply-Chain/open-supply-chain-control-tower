@@ -3,6 +3,7 @@ import { SCENARIO } from './data/scenario';
 import { INITIAL_CHOICES, tacticalChoices, TEXT } from './model/design';
 import { makeReducer, newRunId, SCREEN_TITLES } from './model/game';
 import { loadState, saveState } from './model/storage';
+import { flush, observe } from './model/telemetry';
 import { Debrief, Dispatch, Mission, Replay, StormContext } from './screens/Screens';
 
 const STEP_COUNT = SCENARIO.replay.length;
@@ -13,7 +14,14 @@ export default function App() {
 
   useEffect(() => {
     saveState(s);
+    observe(s);
   }, [s]);
+  useEffect(() => {
+    void flush(); // retry any run that could not be sent last time
+    const retry = () => void flush();
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [s.screen]);
