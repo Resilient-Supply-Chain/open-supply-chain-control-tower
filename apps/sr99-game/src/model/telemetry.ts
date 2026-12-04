@@ -69,6 +69,38 @@ function set(key: string, value: string): void {
     /* storage blocked */
   }
 }
+/**
+ * Small values (player ID, run count, share choice) are also kept in a first-party cookie.
+ * Some in-app browsers and WebViews (QR scanner apps, chat apps) block or wipe localStorage
+ * but keep cookies; without this the player ID would change on every page load there.
+ */
+const cookieName = (key: string) => key.replace(/[^a-z0-9]/gi, '_');
+function getCookie(key: string): string | null {
+  try {
+    const m = globalThis.document?.cookie.match(new RegExp(`(?:^|; )${cookieName(key)}=([^;]*)`));
+    return m ? decodeURIComponent(m[1]) : null;
+  } catch {
+    return null;
+  }
+}
+function setCookie(key: string, value: string): void {
+  try {
+    const doc = globalThis.document;
+    if (!doc) return;
+    const secure = globalThis.location?.protocol === 'https:' ? '; Secure' : '';
+    doc.cookie = `${cookieName(key)}=${encodeURIComponent(value)}; Max-Age=31536000; Path=/; SameSite=Lax${secure}`;
+  } catch {
+    /* cookies blocked */
+  }
+}
+function getSmall(key: string): string | null {
+  return get(key) ?? getCookie(key);
+}
+function setSmall(key: string, value: string): void {
+  set(key, value);
+  setCookie(key, value);
+}
+
 function getList<T>(key: string): T[] {
   try {
     const v = JSON.parse(get(key) ?? '[]');
@@ -83,20 +115,26 @@ function getList<T>(key: string): T[] {
 let memoryPlayer: string | null = null;
 
 export function playerId(): string {
-  const saved = get(K_PLAYER);
-  if (saved && /^P-[A-Z0-9]{4,12}$/.test(saved)) return saved;
+  const saved = getSmall(K_PLAYER);
+  if (saved && /^P-[A-Z0-9]{4,12}$/.test(saved)) {
+    if (memoryPlayer !== saved) {
+      memoryPlayer = saved;
+      setSmall(K_PLAYER, saved); // restore whichever store lost it
+    }
+    return saved;
+  }
   if (!memoryPlayer) {
     const bytes = new Uint8Array(6);
     globalThis.crypto?.getRandomValues?.(bytes) ?? bytes.forEach((_, i) => (bytes[i] = Math.floor(Math.random() * 256)));
     memoryPlayer = 'P-' + Array.from(bytes, (b) => ID_CHARS[b % ID_CHARS.length]).join('');
   }
-  set(K_PLAYER, memoryPlayer);
+  setSmall(K_PLAYER, memoryPlayer);
   return memoryPlayer;
 }
 
 export const loggingEnabled = (): boolean => endpoint() !== '';
-export const getConsent = (): boolean => get(K_CONSENT) !== 'no';
-export const setConsent = (share: boolean): void => set(K_CONSENT, share ? 'yes' : 'no');
+export const getConsent = (): boolean => getSmall(K_CONSENT) !== 'no';
+export const setConsent = (share: boolean): void => setSmall(K_CONSENT, share ? 'yes' : 'no');
 
 // ---- per-run tracking ----------------------------------------------------------------------
 
@@ -154,8 +192,8 @@ function finish(s: GameState): void {
   if (sent.includes(s.runId!)) return;
   set(K_SENT, JSON.stringify([...sent, s.runId!].slice(-50)));
 
-  const runNumber = (Number(get(K_COUNT)) || 0) + 1;
-  set(K_COUNT, String(runNumber));
+  const runNumber = (Number(getSmall(K_COUNT)) || 0) + 1;
+  setSmall(K_COUNT, String(runNumber));
   const end = now();
   const secs = (i: number) => Math.min(86400, Math.round(t!.ms[i] / 1000));
   const rec: LogRecord = {
