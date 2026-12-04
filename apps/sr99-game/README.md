@@ -94,10 +94,19 @@ that every outcome reproduces the v0.3 score.
 
 ## Privacy
 
-No names, no accounts, no network requests. The current run is kept in `sessionStorage` and
-the last ten results in `localStorage`, in this browser only. The v0.3 backend contract for
-research data collection is **not** implemented, and should not be until consent, retention
-and any ethics review are settled.
+No names, no accounts. The current run is kept in `sessionStorage` and the last ten results in
+`localStorage`.
+
+**Anonymous play log (Demo Day, December 2026).** The mission screen has a box, ticked by
+default, "Share my anonymous choices with the OACT research team". While it is ticked, each
+finished run is posted once to a Google Apps Script collector that appends a row to a team
+Google Sheet: a random player ID kept in this browser (shown on the mission and debrief
+screens), the run's choices, outcome, score, seconds per screen, device class and app version.
+No names, emails, IP addresses or free text. Unticking the box stops sending. The collector
+URL is set by `VITE_LOG_ENDPOINT` in `.env.production`; without it (local dev, tests) nothing
+is sent. Collector code and deployment steps: [`backend/apps-script/`](backend/apps-script/README.md).
+This is event telemetry, not a reviewed research protocol; the v0.3 research data-collection
+contract still needs consent, retention and any ethics review settled before use.
 
 ## Attribution and limits
 

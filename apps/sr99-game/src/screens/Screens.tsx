@@ -14,6 +14,7 @@ import {
 import { comparisonRun, newRunId, type Action, type GameState } from '../model/game';
 import { score, subScores } from '../model/score';
 import { TRUCK, tripMeasure, truckAt, truckForOutcome } from '../model/truck';
+import { getConsent, loggingEnabled, noteAutoplay, playerId, setConsent } from '../model/telemetry';
 
 type P = { s: GameState; dispatch: Dispatch<Action> };
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -33,6 +34,20 @@ const coverage = (series: HourObs[]): string => {
 };
 const at = (series: HourObs[], hour: number): HourObs =>
   series.find((o) => o.hour === hour) ?? { hour, speed_mph: NaN, flow: NaN, pct_observed: 0 };
+
+/** The opt-out box on the mission screen. Ticked by default; the choice is kept in this browser. */
+function ShareToggle() {
+  const [share, setShare] = useState(getConsent);
+  if (!loggingEnabled()) return null;
+  return (
+    <label className="share">
+      <input type="checkbox" checked={share}
+        onChange={(e) => { setConsent(e.target.checked); setShare(e.target.checked); }} />
+      <span>Share my anonymous choices with the OACT research team. No names or emails; your
+        player ID is <b>{playerId()}</b>.</span>
+    </label>
+  );
+}
 
 function ChoiceButton({ c, onPick, feasible }: { c: ChoiceText; onPick: () => void; feasible: boolean }) {
   return (
@@ -74,6 +89,7 @@ export function Mission({ s, dispatch }: P) {
             </button>
           ))}
         </div>
+        <ShareToggle />
       </section>
       <section className="panel">
         <CorridorMap caption="SR-99 near Lodi–Acampo, San Joaquin County. After you decide, you’ll replay the real road reports from that day." />
@@ -168,6 +184,7 @@ export function Replay({ s, dispatch }: P) {
     return () => clearTimeout(t);
   }, [playing, locked, s.step, dispatch]);
   const seek = (step: number) => { setPlaying(false); dispatch({ type: 'seek', step }); };
+  const togglePlay = () => { if (!playing) noteAutoplay(); setPlaying(!playing); };
   // At the closure the truck on SR-99 has the closed road ahead of it.
   const closureAhead = locked && choice === 'proceed';
   const staging = choice !== 'proceed';
@@ -211,7 +228,7 @@ export function Replay({ s, dispatch }: P) {
           {s.step > 0 && <button onClick={() => seek(s.step - 1)}>← Previous</button>}
           {!locked && <button className="primary" onClick={() => seek(s.step + 1)}>Next update →</button>}
           {!locked && (
-            <button className="play-btn" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
+            <button className="play-btn" aria-pressed={playing} onClick={togglePlay}>
               {playing ? '❚❚ Pause' : '▶ Play'}
             </button>
           )}
@@ -254,7 +271,7 @@ export function Replay({ s, dispatch }: P) {
         {!locked && <button className="primary" onClick={() => seek(s.step + 1)}>Next →</button>}
         {!locked && (
           <button className="bar-play" aria-pressed={playing} aria-label={playing ? 'Pause replay' : 'Play replay'}
-            onClick={() => setPlaying((p) => !p)}>
+            onClick={togglePlay}>
             {playing ? '❚❚' : '▶'}
           </button>
         )}
@@ -410,6 +427,10 @@ export function Debrief({ s, dispatch }: P) {
           <button className="primary" onClick={() => dispatch({ type: 'playAgain' })}>Play again in the other mode</button>
           <a className="button" href={DASHBOARD_URL} target="_blank" rel="noopener noreferrer">Back to the OACT dashboard</a>
         </div>
+        {loggingEnabled() && getConsent() && (
+          <p className="note player-id">Your anonymous player ID is <b>{playerId()}</b>. Mention it when you
+            share feedback with the research team.</p>
+        )}
       </section>
     </>
   );

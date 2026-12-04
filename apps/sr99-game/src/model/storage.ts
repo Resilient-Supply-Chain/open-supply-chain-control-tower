@@ -1,5 +1,5 @@
 /**
- * Local-only persistence. Nothing leaves the browser: the current run goes to sessionStorage
+ * Local persistence (the optional anonymous play log is separate, in telemetry.ts): the current run goes to sessionStorage
  * (falling back to localStorage), the last ten runs to localStorage (falling back to
  * sessionStorage). If storage is refused, the game still works for the session.
  */

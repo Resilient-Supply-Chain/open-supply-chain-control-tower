@@ -198,6 +198,11 @@ tr.estimated-row td { color: var(--muted); }
 details summary { cursor: pointer; color: var(--accent); margin: 6px 0; font-size: var(--fs-sm); }
 .facilitator { margin-top: 8px; font-size: var(--fs-sm); }
 .closing { text-align: center; }
+.share { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.4; cursor: pointer; }
+.share input { margin-top: 3px; flex: none; }
+.share b { color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+.player-id { margin-top: 12px; }
+.player-id b { letter-spacing: .03em; }
 .closing .row { justify-content: center; }
 
 .disclaimer { margin: 12px auto 0; color: var(--muted); font-size: 0.6875rem; line-height: 1.4; text-align: center; }
