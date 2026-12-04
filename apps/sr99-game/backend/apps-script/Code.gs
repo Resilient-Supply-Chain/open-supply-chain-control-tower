@@ -50,6 +50,9 @@ const COLUMNS = [
   ['choice_1511', (r) => r.tactical],
   ['outcome', (r) => r.outcome],
   ['score', (r) => r.score],
+  ['safety', (r) => r.safety],
+  ['delay', (r) => r.delay],
+  ['cost', (r) => r.cost],
   ['sec_mission', (r) => r.seconds.mission],
   ['sec_weather', (r) => r.seconds.weather],
   ['sec_decide', (r) => r.seconds.decide],
@@ -102,7 +105,7 @@ function doGet() {
   return reply_(true, 'oact-sr99-log v' + SCHEMA_VERSION);
 }
 
-/** Run once from the editor: creates the "runs" sheet with its header row. */
+/** Run once from the editor (and again after updating this file): creates or updates the header row. */
 function setup() {
   const s = sheet_();
   console.log('Sheet ready: ' + s.getName() + ', columns: ' + COLUMNS.length);
@@ -123,6 +126,9 @@ function testAppend() {
     tactical: 'continue_safe_hold',
     outcome: 'stage_hold',
     score: 80,
+    safety: 90,
+    delay: 50,
+    cost: 88,
     seconds: { mission: 10, weather: 20, decide: 30, replay: 60 },
     replay_steps_viewed: 8,
     used_autoplay: false,
@@ -157,6 +163,9 @@ function validate_(x) {
   if (!oneOf(x.tactical, ENUMS.tactical)) return 'bad_tactical';
   if (!oneOf(x.outcome, ENUMS.outcome)) return 'bad_outcome';
   if (typeof x.score !== 'number' || !isFinite(x.score) || x.score < 0 || x.score > 100) return 'bad_score';
+  for (const k of ['safety', 'delay', 'cost']) {
+    if (!int(x[k], 0, 100)) return 'bad_' + k;
+  }
 
   const s = x.seconds;
   if (!s || typeof s !== 'object') return 'bad_seconds';
@@ -186,6 +195,9 @@ function validate_(x) {
     tactical: x.tactical,
     outcome: x.outcome,
     score: Math.round(x.score * 10) / 10,
+    safety: x.safety,
+    delay: x.delay,
+    cost: x.cost,
     seconds: secs,
     replay_steps_viewed: x.replay_steps_viewed,
     used_autoplay: x.used_autoplay,
@@ -200,10 +212,12 @@ function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let s = ss.getSheetByName(SHEET_NAME);
   if (!s) s = ss.insertSheet(SHEET_NAME);
-  if (s.getLastRow() === 0) {
-    s.appendRow(COLUMNS.map(([name]) => name));
+  const names = COLUMNS.map(([name]) => name);
+  const header = s.getLastRow() === 0 ? [] : s.getRange(1, 1, 1, s.getLastColumn()).getValues()[0];
+  if (header.join('|') !== names.join('|')) {
+    // New sheet, or columns added in an update: (re)write the header row in place.
+    s.getRange(1, 1, 1, names.length).setValues([names]).setFontWeight('bold');
     s.setFrozenRows(1);
-    s.getRange(1, 1, 1, COLUMNS.length).setFontWeight('bold');
   }
   return s;
 }

@@ -101,7 +101,7 @@ No names, no accounts. The current run is kept in `sessionStorage` and the last 
 default, "Share my anonymous choices with the OACT research team". While it is ticked, each
 finished run is posted once to a Google Apps Script collector that appends a row to a team
 Google Sheet: a random player ID kept in this browser (shown on the mission and debrief
-screens), the run's choices, outcome, score, seconds per screen, device class and app version.
+screens), the run's choices, outcome, score with its safety / delay / cost parts, seconds per screen, device class and app version.
 No names, emails, IP addresses or free text. Unticking the box stops sending. The collector
 URL is set by `VITE_LOG_ENDPOINT` in `.env.production`; without it (local dev, tests) nothing
 is sent. Collector code and deployment steps: [`backend/apps-script/`](backend/apps-script/README.md).

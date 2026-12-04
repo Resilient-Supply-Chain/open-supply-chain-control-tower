@@ -8,7 +8,8 @@ appends it to a Google Sheet. The game posts to it only when the player leaves t
 
 One row per run in the `runs` sheet: an anonymous random player ID (for example `P-7K3Q`, kept
 in the player's browser so a second run gets the same ID), run number, start and finish times,
-mode, the 7:30 and 15:11 choices, outcome, score, seconds on each screen, replay steps viewed,
+mode, the 7:30 and 15:11 choices, outcome, score and its three parts (safety, delay, cost,
+each 0–100 as on the debrief bars), seconds on each screen, replay steps viewed,
 whether autoplay was used, an optional role, device class, viewport size and app version.
 
 No names, emails, IP addresses or free text. Every field is checked against a whitelist and
@@ -24,11 +25,11 @@ anything else is dropped. The web app never returns stored data (`doGet` is a he
 4. Optional: run `testAppend`; one test row (`P-TEST`) appears. Delete it afterwards.
 5. Deploy → New deployment → type **Web app**. Execute as: **Me**. Who has access:
    **Anyone**. Deploy and copy the URL ending in `/exec`.
-6. Put that URL in the game's `VITE_LOG_ENDPOINT` environment variable (Vercel project
-   settings) and redeploy the game.
+6. Put that URL in `VITE_LOG_ENDPOINT` in the game's `.env.production` and redeploy the game.
 
-After editing `Code.gs`, use Deploy → Manage deployments → edit → Version: New version, so
-the `/exec` URL stays the same.
+After editing `Code.gs`: paste the new version, run `setup` once (it updates the header row
+if columns were added), then Deploy → Manage deployments → edit (pencil) → Version: **New
+version** → Deploy. The `/exec` URL stays the same.
 
 ## Limits
 

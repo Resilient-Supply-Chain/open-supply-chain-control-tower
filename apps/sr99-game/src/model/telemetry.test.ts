@@ -66,6 +66,8 @@ describe('anonymous play log', () => {
     });
     expect(Object.keys(sent[0].seconds)).toEqual(['mission', 'weather', 'decide', 'replay']);
     expect(typeof sent[0].score).toBe('number');
+    // stage_hold on the debrief bars: Safety 90, Delay 50, Cost 88
+    expect([sent[0].safety, sent[0].delay, sent[0].cost]).toEqual([90, 50, 88]);
   });
 
   it('still sends after an empty flush on page load', async () => {

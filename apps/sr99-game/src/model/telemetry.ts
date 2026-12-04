@@ -2,7 +2,7 @@
  * Anonymous play log. When the player leaves "share my anonymous choices" ticked (the default),
  * each finished run is posted once to the team's Google Apps Script collector
  * (backend/apps-script). The record holds a random player ID kept in this browser, the run's
- * choices, outcome and timings, and the device class. No names, emails or free text.
+ * choices, outcome, score and its safety / delay / cost parts, timings, and the device class. No names, emails or free text.
  *
  * Nothing is sent when VITE_LOG_ENDPOINT is unset (local development, tests) or the box is
  * unticked. Failed sends wait in localStorage and are retried on the next page load; the
@@ -10,7 +10,7 @@
  */
 import { OUTCOMES, type OutcomeId } from './design';
 import type { GameState } from './game';
-import { score } from './score';
+import { score, subScores } from './score';
 
 export const SCHEMA_VERSION = 1;
 const endpoint = (): string => import.meta.env.VITE_LOG_ENDPOINT ?? '';
@@ -35,6 +35,10 @@ export interface LogRecord {
   tactical: string;
   outcome: OutcomeId;
   score: number;
+  /** The debrief's three bars, each 0-100, higher is better. */
+  safety: number;
+  delay: number;
+  cost: number;
   seconds: { mission: number; weather: number; decide: number; replay: number };
   replay_steps_viewed: number;
   used_autoplay: boolean;
@@ -162,6 +166,7 @@ function finish(s: GameState): void {
     tactical: s.tactical!,
     outcome: s.outcome!,
     score: score(OUTCOMES[s.outcome!]),
+    ...subScores(OUTCOMES[s.outcome!]),
     seconds: Object.fromEntries(SCREEN_KEYS.map((k, i) => [k, secs(i)])) as LogRecord['seconds'],
     replay_steps_viewed: t.steps.size,
     used_autoplay: t.autoplay,
