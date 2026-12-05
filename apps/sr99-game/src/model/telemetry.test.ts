@@ -80,6 +80,21 @@ describe('anonymous play log', () => {
     expect(bodies(fetchMock).map((r) => r.run_id)).toEqual(['run-ffff-6666']);
   });
 
+  it('keeps the player ID in a cookie when localStorage is wiped or blocked', () => {
+    let jar = '';
+    vi.stubGlobal('document', {
+      get cookie() { return jar; },
+      set cookie(v: string) { const [kv] = v.split(';'); jar = jar.split('; ').filter((c) => c && !c.startsWith(kv.split('=')[0] + '=')).concat(kv).join('; '); },
+    });
+    const id = playerId();
+    vi.stubGlobal('localStorage', fakeStorage()); // storage wiped, as in some in-app browsers
+    _resetForTests(); // and a fresh page load
+    expect(playerId()).toBe(id);
+    vi.stubGlobal('localStorage', undefined); // storage blocked outright
+    _resetForTests();
+    expect(playerId()).toBe(id);
+  });
+
   it('sends nothing when the box is unticked or no endpoint is set', async () => {
     setConsent(false);
     play(freshState(), 'standard', 'run-cccc-3333');
