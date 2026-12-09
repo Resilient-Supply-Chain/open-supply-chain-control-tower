@@ -15,9 +15,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-RAW = os.path.join(REPO, "data", "raw", "sr99_jan2023")
+RAW = os.path.join(REPO, "apps", "sr99-game", "data", "raw", "sr99_jan2023")
 SCEN = json.load(open(os.path.join(HERE, "..", "src", "data", "scenario.json"), encoding="utf-8"))
-WEATHER = os.path.join(REPO, "Asset_Data_Team", "risk_model", "california_risk_model_data_dec2022_mar2023.csv")
+WEATHER = os.path.join(REPO, "risk-model", "data", "features", "california_risk_model_data_dec2022_mar2023.csv")
 
 fails = 0
 

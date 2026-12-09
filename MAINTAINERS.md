@@ -16,7 +16,7 @@ this file is for the people working on it.
 | Component | State |
 |---|---|
 | Dashboard (`apps/dashboard`) | Working — static build on Vercel at https://oact-dashboard.vercel.app/ |
-| Risk + impact models (`Asset_Data_Team`) | Working — trained, evaluated, predictions committed |
+| Risk + impact models (`risk-model`) | Working — trained, evaluated, predictions committed |
 | Project site (`docs/`) | Working — auto-publishes to GitHub Pages from `main` |
 | Manuscript (`paper.md`) | Draft, not yet submitted |
 | Agent / chatbot (`apps/agent`) | Unfinished — demo mode only |
@@ -122,8 +122,8 @@ The page fetches static files; the Express server also exposes them under
 | Static file | `/api` route | Built from |
 |---|---|---|
 | `data/dates.json` | `/api/dates` | Replay dates, default day, display thresholds |
-| `data/risks/<date>.json` | `/api/risks?date=` | `data/input/registered_provider/OSCCT_risk_model/power_outage/dec2022_mar2023/OSCCT_risk_predict_model.csv` joined with `Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv` |
-| `data/highways.json` | `/api/highways` | `data/input/highways_caltrans.geojson`, split by county |
+| `data/risks/<date>.json` | `/api/risks?date=` | `risk-model/outputs/combined_risk_and_impact_predictions.csv` joined with `risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv` |
+| `data/highways.json` | `/api/highways` | `apps/dashboard/data/highways_caltrans.geojson`, split by county |
 
 ### Regenerating highway geometry
 
@@ -132,35 +132,44 @@ python apps/dashboard/tools/fetch_caltrans_highways.py
 ```
 
 Downloads Caltrans State Highway Network postmiles for the eight corridors and
-rewrites `data/input/highways_caltrans.geojson` (committed, so builds never need
-the network). `tools/generate_signals.js`, `tools/regenerate_signals.py`,
-`data/input/signals/` and `data/input/highways.json` belong to the previous
-dashboard and are no longer read by it.
+rewrites `apps/dashboard/data/highways_caltrans.geojson` (committed, so builds
+never need the network). `apps/dashboard/legacy/` holds the previous dashboard's
+county signal files, `highways.json` and the two tools that generated them; the
+current dashboard no longer reads any of it.
 
 ---
 
 ## Repository conventions
 
-**`data/` must stay at the repository root.** `apps/dashboard/scripts/build-site.mjs`
-reads its inputs by repository-relative path (or from `OACT_REPO_ROOT` in the
-Docker build), and the agent resolves `data/` from the repository root too. Moving `data/` silently breaks both.
+**Layout.** The repository is split by module, and each module keeps its own data:
+
+| Module | Code | Data |
+|---|---|---|
+| Risk models | `risk-model/outage-risk/`, `risk-model/conditional-impact/` (notebooks) | `risk-model/data/` (features, EAGLE-I, OE-417), `risk-model/outputs/` (predictions) |
+| Dashboard | `apps/dashboard/` | `apps/dashboard/data/` (highway geometry); reads `risk-model/outputs/` and `risk-model/data/features/` at build time |
+| Agent | `apps/agent/` | `apps/agent/data/input/`, `apps/agent/data/output/`; reads `risk-model/outputs/` |
+| SR-99 game | `apps/sr99-game/` | `apps/sr99-game/data/raw/sr99_jan2023/`; reads `risk-model/data/features/` |
+| Project site | `docs/` | `docs/posters/`, `docs/architecture/` |
+
+Files kept only for reference live in a `legacy/` folder inside the module that
+used them (`apps/dashboard/legacy/`, `apps/agent/data/legacy/`).
+
+**Cross-module reads are by path.** `apps/dashboard/scripts/build-site.mjs` reads
+the risk-model files by repository-relative path (or from `OACT_REPO_ROOT` in the
+Docker build); the agent resolves its paths in `apps/agent/src/paths.py`; the
+game's build and validation scripts resolve them from the repository root.
+Moving a file under `risk-model/outputs/` or `risk-model/data/features/` means
+updating those readers, the Dockerfile `COPY` lines and the `deploy.yml` path filter.
 
 **`docs/` must stay at `docs/`.** GitHub Pages publishes from `main:/docs`.
 
-**`data/input` and `data/output` are runtime**; the applications read and write
-them while running. **`data/raw`** holds source datasets that feed model
-training and analysis but that nothing reads at runtime. Only specific `input/`
-and `output/` paths are copied into the dashboard's Docker build stage, which
-keeps the archives out of it.
-
 **The Docker build context is the repository root**, not `apps/dashboard/`.
 Building from inside `apps/dashboard/` fails — the Dockerfile references
-`apps/dashboard/`, `data/` and `Asset_Data_Team/` by repository-relative path.
+`apps/dashboard/` and `risk-model/` by repository-relative path.
 
-**Agent path roots are split.** `config/` travels with the agent, so
-`chatbot.py` loads it from `AGENT_ROOT`. `data/` lives at the repository root,
-so `app.py`'s `project_root` resolves there. `main.py` puts `apps/agent/` on
-`sys.path`, which is why it must be run from the repository root.
+**Agent paths live in one place.** `apps/agent/src/paths.py` resolves the
+agent's `config/`, `data/` and the risk-model predictions from its own file
+location, so the agent can be started from any directory.
 
 ---
 
@@ -172,7 +181,7 @@ The live demo is a static site on **Vercel** (project `oact-dashboard`, team
 - Root directory `apps/dashboard`; build settings come from
   `apps/dashboard/vercel.json` (`npm ci`, `npm run build`, output `site`).
 - *Include files outside the root directory* must stay enabled: the build
-  reads data files under `data/` and `Asset_Data_Team/`.
+  reads data files under `risk-model/`.
 - Pushes to the production branch deploy automatically; other branches and
   pull requests get preview URLs.
 
@@ -180,7 +189,7 @@ The live demo is a static site on **Vercel** (project `oact-dashboard`, team
 
 The previous demo URL, `avtmbfenap.us-east-1.awsapprunner.com`, still serves the
 old Google Maps version. Printed copies of the UC Open 2026 poster (v3) carry
-that URL, so it is left running rather than removed. The poster in `docs/` is
+that URL, so it is left running rather than removed. The poster in `docs/posters/` is
 now v4, identical except for the demo URL; its QR code points to the project
 site, whose Live Demo link goes to Vercel. The Dockerfile still builds an image of the
 current dashboard if App Runner, or any container host, is wanted again.
@@ -200,7 +209,7 @@ unrelated merges to `main` no longer produce failing runs.
 
 Requires **admin** on this repository and access to the AWS account:
 
-1. Run [`infra/setup-aws.sh`](infra/setup-aws.sh). It creates the ECR
+1. Run [`apps/dashboard/infra/setup-aws.sh`](apps/dashboard/infra/setup-aws.sh). It creates the ECR
    repository, the GitHub OIDC provider and an IAM role scoped to this
    repository, then prints the values needed below. It reads the account ID from
    `aws sts get-caller-identity`, so it works against any account and hardcodes
@@ -214,7 +223,7 @@ The workflow then deploys automatically on pushes to `main` and `open-demo`.
 
 #### Manual deployment
 
-[`infra/cloudshell-deploy.sh`](infra/cloudshell-deploy.sh) runs in AWS
+[`apps/dashboard/infra/cloudshell-deploy.sh`](apps/dashboard/infra/cloudshell-deploy.sh) runs in AWS
 CloudShell, which already provides Docker and the AWS CLI — no local install
 needed.
 
@@ -235,7 +244,7 @@ member's personal one.
 
 ### ERA5 precipitation totals look too low
 
-`Precip_24h` in `Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv`
+`Precip_24h` in `risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv`
 is documented as the ERA5 `total_precipitation` daily sum in mm, but its values
 are far below gauge totals for the same storms. San Francisco County on
 2022-12-31 reads 9.9 mm, while the downtown San Francisco gauge recorded about

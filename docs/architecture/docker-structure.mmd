@@ -1,0 +1,26 @@
+graph TB
+    subgraph Build["build stage: scripts/build-site.mjs"]
+        MODEL["risk-model/outputs/\ncombined_risk_and_impact_predictions.csv"]
+        FEAT["risk-model/data/features/\ncalifornia_risk_model_data_dec2022_mar2023.csv"]
+        GEO["apps/dashboard/data/\nhighways_caltrans.geojson"]
+    end
+
+    subgraph Docker_Container["Docker Container"]
+        subgraph Web["/app/"]
+            DIST["dist/\nserver.js + client.js"]
+            PKG["node_modules/"]
+        end
+        subgraph Site["/app/site/"]
+            PUB["index.html + ca-counties.geojson"]
+            DATES["data/dates.json"]
+            RISKS["data/risks/DATE.json"]
+            HWYF["data/highways.json"]
+        end
+    end
+
+    MODEL --> RISKS
+    FEAT --> RISKS
+    GEO --> HWYF
+    DIST -->|"serves"| Site
+
+    EXT[":3000"] --> DIST

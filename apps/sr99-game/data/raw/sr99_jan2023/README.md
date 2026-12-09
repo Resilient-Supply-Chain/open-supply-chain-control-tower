@@ -6,7 +6,7 @@ check whether the January 2023 storm can be reconstructed end to end from
 public data: weather trigger → road closure → traffic impact → freight exposure.
 
 Nothing in the dashboard or agent reads these files at runtime (see
-*Repository conventions* in [`MAINTAINERS.md`](../../../MAINTAINERS.md)).
+*Repository conventions* in [`MAINTAINERS.md`](../../../../../MAINTAINERS.md)).
 
 - **Corridor:** California State Route 99 (PeMS freeway number `99`)
 - **Districts:** Caltrans Districts 3, 6 and 10 (Central Valley)
@@ -32,7 +32,7 @@ Nothing in the dashboard or agent reads these files at runtime (see
 
 **Join keys.** Traffic, closure and truck layers join on **freeway + absolute
 postmile** (spatial) and **timestamp** (temporal). The weather layer
-(`Asset_Data_Team/.../california_risk_model_data_dec2022_mar2023.csv`) joins on
+(`risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv`) joins on
 **county + date**.
 
 - `Abs_PM` / `abs_postmile` — continuous statewide postmile along the route.
@@ -86,14 +86,14 @@ PeMS does not allow programmatic downloads. Fetch the raw files by hand from the
 Then run:
 
 ```bash
-python data/raw/sr99_jan2023/build_extracts.py --raw-dir /path/to/downloads
+python apps/sr99-game/data/raw/sr99_jan2023/build_extracts.py --raw-dir /path/to/downloads
 ```
 
 Truck AADT is downloaded directly from the
 [Caltrans Traffic Census Program](https://dot.ca.gov/programs/traffic-operations/census):
 
 ```bash
-python data/raw/sr99_jan2023/build_truck_aadt.py
+python apps/sr99-game/data/raw/sr99_jan2023/build_truck_aadt.py
 ```
 
 ## Known limitations

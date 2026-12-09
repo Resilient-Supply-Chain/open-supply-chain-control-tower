@@ -1,4 +1,4 @@
-"""Regenerate data/input/signals/*.json from data/output/data_series.json.
+"""Regenerate apps/dashboard/legacy/signals/*.json from apps/agent/data/output/data_series.json.
 
 Produces a snapshot of all counties on a single TARGET_DATE. Derives risk_score,
 primary_driver, estimated_impact, and recommendation deterministically from
@@ -11,9 +11,9 @@ import json
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]  # apps/dashboard/tools/ -> repo root
-SERIES_PATH = ROOT / "data" / "output" / "data_series.json"
-SIGNALS_DIR = ROOT / "data" / "input" / "signals"
+APPS = Path(__file__).resolve().parents[3]  # apps/dashboard/legacy/tools/ -> apps/
+SERIES_PATH = APPS / "agent" / "data" / "output" / "data_series.json"
+SIGNALS_DIR = APPS / "dashboard" / "legacy" / "signals"
 TARGET_DATE = "2023-01-07"
 
 LEVEL_RANK = {"low": 0, "moderate": 1, "high": 2}

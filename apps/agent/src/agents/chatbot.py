@@ -10,12 +10,10 @@ import subprocess
 
 import re
 from src.agents.refactor_agent import run_demo_conversion
+from src.paths import AGENT_ROOT, INPUT_DIR, VECTOR_STORE_DIR
 from src.tools.ses_mailer import broadcast_risk_alert_ses
 from src.tools.pseudo_company_rag import PseudoCompanyRAG, PseudoCompanyRAGConfig
 
-# apps/agent/ — config/ travels with the agent, while data/ stays at the repo
-# root and is reached through the project_root argument.
-AGENT_ROOT = Path(__file__).resolve().parents[2]
 
 
 @dataclass(frozen=True)
@@ -143,11 +141,8 @@ def generate_reply(
         try:
             rag = PseudoCompanyRAG(
                 PseudoCompanyRAGConfig(
-                    json_path=project_root
-                    / "data"
-                    / "input"
-                    / "pseudo_company_supply_chain.json",
-                    index_dir=project_root / ".vector_store" / "pseudo_company",
+                    json_path=INPUT_DIR / "pseudo_company_supply_chain.json",
+                    index_dir=VECTOR_STORE_DIR / "pseudo_company",
                 )
             )
             results = rag.query_supply_chain(user_message, k=3, min_score=0.2)
@@ -157,14 +152,14 @@ def generate_reply(
         if results:
             lines = [
                 "### Pseudo Company Knowledge Base (Local RAG)",
-                "Source: data/input/pseudo_company_supply_chain.json",
+                "Source: apps/agent/data/input/pseudo_company_supply_chain.json",
             ]
             for record, score in results:
                 lines.append(f"- ({score:.2f}) {record}")
             return "\n".join(lines)
 
     if "demo" in user_message.lower():
-        conversion_result = run_demo_conversion(project_root=project_root)
+        conversion_result = run_demo_conversion()
         return "\n".join(
             [
                 "### Demo Workflow",

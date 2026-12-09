@@ -1,4 +1,4 @@
-# Asset Data Team — 数据与模型说明
+# Risk Model — 数据与模型说明
 
 本目录包含供应链控制塔项目中电力中断预测系统的两个核心模型：**停电风险模型**（Risk Model）与**条件影响预测模型**（Conditional Impact Prediction Model）。两个模型共同构成一套端到端的停电风险与影响评估框架。
 
@@ -7,34 +7,39 @@
 ## 目录结构
 
 ```
-Asset_Data_Team/
-├── risk_model/                          # 停电风险（概率）模型
-│   ├── risk_model_score.ipynb           # 模型训练与评估主脚本
-│   ├── risk_model_y.ipynb               # 构建目标变量 (Y) 的脚本
-│   ├── california_risk_model_data_dec2022_mar2023.csv  # 原始训练数据 (X)
-│   ├── risk_model_y.csv                 # 目标变量数据
-│   ├── risk_model_score_predictions.csv # 模型预测输出
-│   ├── Risk Model Training Data.xlsx    # 原始训练数据feature guideline
-│   └── eaglei_outage/                   # EAGLE-I 停电原始数据 （Y）
-│       ├── eaglei_outages_with_events_2022.csv
-│       ├── eaglei_outages_with_events_2023.csv
-│       └── Guideline_OEDI_Updated.docx
+risk-model/
+├── README.md
+├── data/                                    # 两个模型共用的输入数据
+│   ├── features/
+│   │   ├── california_risk_model_data_dec2022_mar2023.csv      # 训练数据 (X)：ERA5 + USGS，县-日
+│   │   ├── california_risk_model_data_dec2022_mar2023.parquet  # 同一份数据的 parquet 版本
+│   │   └── Risk Model Training Data.xlsx    # feature guideline（字段定义、单位）
+│   ├── eaglei/                              # EAGLE-I 停电原始数据 (Y)
+│   │   ├── eaglei_outages_with_events_2022.csv
+│   │   ├── eaglei_outages_with_events_2023.csv
+│   │   └── Guideline_OEDI_Updated.docx
+│   └── oe-417/                              # DOE OE-417 年度汇总 2010–2023
 │
-└── conditional_impact_prediction_model/ # 条件影响预测模型
-    ├── conditional_impact_model_poc.ipynb   # 模型训练与评估主脚本
-    ├── data_cleaning.ipynb                  # 数据清洗与特征构建脚本
-    ├── cleaned_primary_table/
-    │   └── conditional_impact_primary_table.csv  # 清洗后的建模数据
-    ├── raw_data/                            # 原始数据
-    │   ├── california_risk_model_data_dec2022_mar2023.csv  # 原始训练数据 (X)
-    │   ├── california_risk_model_data_dec2022_mar2023.parquet
-    │   ├── eaglei_outages_with_events_2022.csv
-    │   └── eaglei_outages_with_events_2023.csv
-    ├── risk_predictions_downloaded/
-    │   └── risk_model_score_predictions.csv   # 来自风险模型的预测结果
-    ├── conditional_impact_xgb_predictions.csv # XGBoost 最终预测输出
-    └── combined_risk_and_impact_predictions.csv  # 风险+影响联合预测结果
+├── outage-risk/                             # 模型一：停电风险（概率）模型
+│   ├── risk_model_y.ipynb                   # 构建目标变量 (Y)
+│   ├── risk_model_y.csv                     # 目标变量数据
+│   └── risk_model_score.ipynb               # 模型训练与评估
+│
+├── conditional-impact/                      # 模型二：条件影响预测模型
+│   ├── data_cleaning.ipynb                  # 数据清洗与特征构建
+│   ├── cleaned_primary_table/
+│   │   └── conditional_impact_primary_table.csv  # 清洗后的建模数据
+│   ├── risk_predictions_downloaded/
+│   │   └── risk_model_score_predictions.csv # 合并时使用的风险模型预测快照
+│   └── conditional_impact_model_poc.ipynb   # 模型训练与评估
+│
+└── outputs/                                 # 模型输出
+    ├── risk_model_score_predictions.csv     # 风险模型预测（risk_model_score.ipynb 写出）
+    ├── conditional_impact_xgb_predictions.csv  # XGBoost 影响预测
+    └── combined_risk_and_impact_predictions.csv  # 风险 + 影响联合预测，dashboard 和 agent 读取这一份
 ```
+
+notebook 中的路径都相对于 notebook 所在目录，请在对应子目录下运行。
 
 ---
 

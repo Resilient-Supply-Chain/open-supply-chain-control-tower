@@ -8,7 +8,9 @@ from typing import List, Dict, Any, Optional
 import boto3
 from botocore.exceptions import ClientError, NoCredentialsError
 
-DATA_SERIES_PATH = Path("data/output/data_series.json")
+from src.paths import ALERT_LOG_JSON, DATA_SERIES_JSON
+
+DATA_SERIES_PATH = DATA_SERIES_JSON
 
 def broadcast_risk_alert_ses(
     target_date: str,
@@ -115,7 +117,7 @@ def broadcast_risk_alert_ses(
         
         # Log to Dashboard File
         try:
-            alert_log_path = Path("data/output/alerts.json")
+            alert_log_path = ALERT_LOG_JSON
             new_entry = {
                 "timestamp": target_date,
                 "location": f"{count} Regions (Consolidated)",

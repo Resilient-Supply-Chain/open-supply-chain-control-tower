@@ -9,9 +9,8 @@ on:
     # AWS_ROLE_ARN and APP_RUNNER_SERVICE_ARN secrets to succeed.
     paths:
       - 'apps/dashboard/**'
-      - 'data/input/registered_provider/OSCCT_risk_model/**'
-      - 'data/input/highways_caltrans.geojson'
-      - 'Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv'
+      - 'risk-model/outputs/combined_risk_and_impact_predictions.csv'
+      - 'risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
@@ -47,7 +46,7 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           # Build context must be the repository root: the Dockerfile pulls in
-          # both apps/dashboard/ and the data/ files the server reads.
+          # both apps/dashboard/ and the risk-model/ files the site is built from.
           docker build -f apps/dashboard/Dockerfile \
             -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
             -t $ECR_REGISTRY/$ECR_REPOSITORY:latest .

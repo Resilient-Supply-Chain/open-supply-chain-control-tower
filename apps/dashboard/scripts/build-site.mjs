@@ -6,15 +6,16 @@
 // in Docker.
 //
 // Data inputs, relative to the repository root:
-//   data/input/registered_provider/OSCCT_risk_model/power_outage/dec2022_mar2023/
-//     OSCCT_risk_predict_model.csv   per county-day: model outage likelihood
+//   risk-model/outputs/combined_risk_and_impact_predictions.csv
+//                                    per county-day: model outage likelihood
 //                                    (predicted_risk_score), observed outage
 //                                    flag and customers (EAGLE-I), and the
 //                                    conditional-impact estimate where an
 //                                    outage was observed
-//   Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv
+//   risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv
 //                                    per county-day model inputs (ERA5, USGS)
-//   data/input/highways_caltrans.geojson   Caltrans SHN road geometry
+// and, inside this app:
+//   data/highways_caltrans.geojson   Caltrans SHN road geometry
 //   public/ca-counties.geojson       county boundaries
 //
 // Outputs:
@@ -33,12 +34,9 @@ const appDir = path.resolve(here, '..');
 const repoRoot = process.env.OACT_REPO_ROOT || path.resolve(appDir, '../..');
 const siteDir = path.join(appDir, 'site');
 
-const PREDICTIONS_CSV = path.join(
-    repoRoot,
-    'data/input/registered_provider/OSCCT_risk_model/power_outage/dec2022_mar2023/OSCCT_risk_predict_model.csv'
-);
-const FEATURES_CSV = path.join(repoRoot, 'Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv');
-const HIGHWAYS = path.join(repoRoot, 'data/input/highways_caltrans.geojson');
+const PREDICTIONS_CSV = path.join(repoRoot, 'risk-model/outputs/combined_risk_and_impact_predictions.csv');
+const FEATURES_CSV = path.join(repoRoot, 'risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv');
+const HIGHWAYS = path.join(appDir, 'data/highways_caltrans.geojson');
 const COUNTIES = path.join(appDir, 'public/ca-counties.geojson');
 const DEFAULT_DATE = '2023-01-07';
 

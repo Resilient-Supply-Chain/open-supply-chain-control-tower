@@ -4,9 +4,9 @@ from __future__ import annotations
 Legacy pipeline entrypoint is commented out for the v2 workflow refactor.
 See src/ui/app.py for the interactive chatbot UI.
 
-Run this from the repository root (`python apps/agent/main.py`): the agent
-writes to data/ at the repo root, and several call sites resolve that path
-against the current working directory.
+Run it from any directory (e.g. `python apps/agent/main.py`): the agent reads
+and writes apps/agent/data/ and reads the model predictions from
+risk-model/outputs/, all resolved in src/paths.py.
 """
 
 import sys

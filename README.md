@@ -12,7 +12,7 @@ entirely on open data.**
 | **Project site** | https://resilient-supply-chain.github.io/open-supply-chain-control-tower/ |
 | **Preprint** | [SSRN 6256558](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6256558) |
 | **Archive** | [10.5281/zenodo.18530095](https://doi.org/10.5281/zenodo.18530095) |
-| **Poster** | [UC Open 2026](docs/OACT_UCOpen_2026_Poster_v4.pdf) |
+| **Poster** | [UC Open 2026](docs/posters/OACT_UCOpen_2026_Poster_v4.pdf) |
 
 ---
 
@@ -97,7 +97,7 @@ affected. Log-transformed target with TimeSeriesSplit validation; XGBoost
 Their product is the intended unconditional expected impact. In the current
 release I(x) is only estimated for county-days on which an outage was recorded,
 so the dashboard ranks counties by P̂(x) alone and does not show I(x). Full methodology, feature list, per-model metrics and stated
-limitations: [`Asset_Data_Team/README.md`](Asset_Data_Team/README.md).
+limitations: [`risk-model/README.md`](risk-model/README.md).
 
 ## What the demonstration covers
 
@@ -128,14 +128,19 @@ roadmap item requires are documented in [`MAINTAINERS.md`](MAINTAINERS.md).
 ## Repository
 
 ```
+risk-model/         Outage-risk and conditional-impact models: training data, notebooks, outputs
 apps/dashboard/     Web UI (TypeScript, Leaflet), static build on Vercel — the deployed demo
 apps/agent/         Multi-agent chatbot prototype (Python) — in development
-Asset_Data_Team/    Risk and conditional-impact models (notebooks, training data)
-data/               Shared datasets: runtime input/output, plus raw/ source archives
-docs/               Project site and architecture diagrams
-infra/              AWS provisioning and deployment scripts (legacy App Runner host)
+apps/sr99-game/     SR-99 flood serious game (React), static build on Vercel
+docs/               Project site (GitHub Pages), posters, architecture diagrams
 paper.md            Manuscript draft
 ```
+
+Each module keeps its own data: model inputs and predictions under
+`risk-model/`, highway geometry under `apps/dashboard/data/`, agent inputs and
+outputs under `apps/agent/data/`, and the SR-99 source extracts under
+`apps/sr99-game/data/raw/`. Files kept only for reference sit in a `legacy/`
+folder inside the module that used them.
 
 **Running it locally, the API surface, deployment and repository conventions are
 documented in [`MAINTAINERS.md`](MAINTAINERS.md).**

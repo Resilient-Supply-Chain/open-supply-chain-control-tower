@@ -8,8 +8,9 @@ import re
 import gradio as gr
 
 from src.agents.chatbot import generate_reply, list_local_models
+from src.paths import ALERT_LOG_JSON, REPO_ROOT
 
-ALERT_LOG = Path("data/output/alerts.json")
+ALERT_LOG = ALERT_LOG_JSON
 
 def get_alerts():
     if not ALERT_LOG.exists():
@@ -33,7 +34,7 @@ def get_alerts():
         return []
 
 def launch_app() -> None:
-    project_root = Path(__file__).resolve().parents[4]  # apps/agent/src/ui/app.py -> repo root
+    project_root = REPO_ROOT
     persona_intro = (
         "Hello. I am an AI Control Tower agent aligned with the S.257 proposal to "
         "strengthen U.S. supply-chain resilience.\n\n"

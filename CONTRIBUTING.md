@@ -7,7 +7,7 @@ welcome — from bug reports and data corrections to model work and documentatio
 
 - [`README.md`](README.md) — what the project is and what the demonstration covers
 - [`MAINTAINERS.md`](MAINTAINERS.md) — how to run it, repository conventions, deployment, known issues
-- [`Asset_Data_Team/README.md`](Asset_Data_Team/README.md) — model methodology, features and metrics
+- [`risk-model/README.md`](risk-model/README.md) — model methodology, features and metrics
 
 Start the dashboard locally before changing anything:
 
@@ -53,8 +53,11 @@ yuanjius@alumni.cmu.edu.
 
 Worth knowing before you move files:
 
-- **`data/` must stay at the repository root.** `apps/dashboard/scripts/build-site.mjs`
-  reads the dashboard's data inputs by repository-relative path.
+- **Model files are read by path from other modules.** The dashboard
+  (`apps/dashboard/scripts/build-site.mjs`, `Dockerfile`, `deploy.yml`), the agent
+  (`apps/agent/src/paths.py`) and the SR-99 game (`apps/sr99-game/scripts/`) read
+  `risk-model/outputs/` and `risk-model/data/features/`. Moving or renaming a file
+  there means updating those readers.
 - **`docs/` must stay at `docs/`.** GitHub Pages publishes from `main:/docs`.
 - Only the dashboard's data inputs are copied into the Docker build stage. A
   new input to `build-site.mjs` needs a matching `COPY` in

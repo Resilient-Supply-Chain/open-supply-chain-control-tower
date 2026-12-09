@@ -46,7 +46,7 @@ echo "ECR Public URI: $ECR_PUBLIC_URI"
 
 # Step 3: Build Docker image
 # Context is the repository root; the Dockerfile needs both apps/dashboard/
-# and the data/ files the server reads at runtime.
+# and the risk-model/ files the site is built from.
 echo ">>> Building Docker image..."
 docker build -f apps/dashboard/Dockerfile -t $ECR_PUBLIC_REPO:latest .
 
