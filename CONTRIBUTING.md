@@ -54,7 +54,7 @@ yuanjius@alumni.cmu.edu.
 Worth knowing before you move files:
 
 - **Model files are read by path from other modules.** The dashboard
-  (`apps/dashboard/scripts/build-site.mjs`, `Dockerfile`, `deploy.yml`), the agent
+  (`apps/dashboard/scripts/build-site.mjs`, `Dockerfile`), the agent
   (`apps/agent/src/paths.py`) and the SR-99 game (`apps/sr99-game/scripts/`) read
   `risk-model/outputs/` and `risk-model/data/features/`. Moving or renaming a file
   there means updating those readers.

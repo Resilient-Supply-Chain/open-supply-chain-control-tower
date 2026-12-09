@@ -1,3 +1,6 @@
+# ARCHIVED. GitHub only runs workflows from .github/workflows/, so this file
+# does nothing here. To re-enable, move it back to .github/workflows/deploy.yml
+# and follow "Fixing CI deployment" in MAINTAINERS.md.
 name: Deploy to AWS App Runner
 
 on:
@@ -11,7 +14,7 @@ on:
       - 'apps/dashboard/**'
       - 'risk-model/outputs/combined_risk_and_impact_predictions.csv'
       - 'risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv'
-      - '.github/workflows/deploy.yml'
+      - '.github/workflows/deploy.yml'  # its path once moved back
   workflow_dispatch:
 
 env:

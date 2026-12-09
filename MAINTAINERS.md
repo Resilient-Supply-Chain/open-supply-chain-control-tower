@@ -20,7 +20,7 @@ this file is for the people working on it.
 | Project site (`docs/`) | Working — auto-publishes to GitHub Pages from `main` |
 | Manuscript (`paper.md`) | Draft, not yet submitted |
 | Agent / chatbot (`apps/agent`) | Unfinished — demo mode only |
-| Deployment | Vercel deploys from Git; the legacy App Runner workflow is blocked (no AWS secrets) |
+| Deployment | Vercel deploys from Git; the legacy App Runner workflow is archived in `apps/dashboard/legacy/aws-app-runner/` |
 | Map rendering | Working — Leaflet + OpenStreetMap tiles, no API key |
 | Precipitation inputs | Under review — ERA5 totals look too low (see *Known issues*) |
 
@@ -152,14 +152,16 @@ current dashboard no longer reads any of it.
 | Project site | `docs/` | `docs/posters/`, `docs/architecture/` |
 
 Files kept only for reference live in a `legacy/` folder inside the module that
-used them (`apps/dashboard/legacy/`, `apps/agent/data/legacy/`).
+used them: `apps/dashboard/legacy/` (old Google Maps dashboard, its signal files,
+the AWS App Runner workflow and scripts, old architecture diagrams) and
+`apps/agent/data/legacy/` (old Monterey demo inputs and outputs).
 
 **Cross-module reads are by path.** `apps/dashboard/scripts/build-site.mjs` reads
 the risk-model files by repository-relative path (or from `OACT_REPO_ROOT` in the
 Docker build); the agent resolves its paths in `apps/agent/src/paths.py`; the
 game's build and validation scripts resolve them from the repository root.
 Moving a file under `risk-model/outputs/` or `risk-model/data/features/` means
-updating those readers, the Dockerfile `COPY` lines and the `deploy.yml` path filter.
+updating those readers and the Dockerfile `COPY` lines.
 
 **`docs/` must stay at `docs/`.** GitHub Pages publishes from `main:/docs`.
 
@@ -194,22 +196,21 @@ now v4, identical except for the demo URL; its QR code points to the project
 site, whose Live Demo link goes to Vercel. The Dockerfile still builds an image of the
 current dashboard if App Runner, or any container host, is wanted again.
 
-#### Current state: App Runner deployment is manual
+#### Current state: App Runner deployment is manual, workflow archived
 
-The GitHub Actions workflow (`.github/workflows/deploy.yml`) **has never
-completed successfully.** The repository has no Actions secrets, so every run
-fails at *Configure AWS credentials* before reaching the build step. Both
-recorded runs — 2026-04-22 on `open-demo` and 2026-09-20 on `main` — failed
-there. The currently deployed image was built and pushed by hand.
-
-The workflow now only triggers when the dashboard or its data inputs change, so
-unrelated merges to `main` no longer produce failing runs.
+The GitHub Actions workflow **never completed successfully.** The repository has
+no Actions secrets, so every run failed at *Configure AWS credentials* before
+reaching the build step (2026-04-22 on `open-demo`, 2026-09-20 on `main`). The
+currently deployed image was built and pushed by hand. The workflow is archived
+at `apps/dashboard/legacy/aws-app-runner/deploy.yml`, where GitHub does not run it.
 
 #### Fixing CI deployment
 
 Requires **admin** on this repository and access to the AWS account:
 
-1. Run [`apps/dashboard/infra/setup-aws.sh`](apps/dashboard/infra/setup-aws.sh). It creates the ECR
+0. Move `apps/dashboard/legacy/aws-app-runner/deploy.yml` back to
+   `.github/workflows/deploy.yml`.
+1. Run [`setup-aws.sh`](apps/dashboard/legacy/aws-app-runner/setup-aws.sh). It creates the ECR
    repository, the GitHub OIDC provider and an IAM role scoped to this
    repository, then prints the values needed below. It reads the account ID from
    `aws sts get-caller-identity`, so it works against any account and hardcodes
@@ -223,7 +224,7 @@ The workflow then deploys automatically on pushes to `main` and `open-demo`.
 
 #### Manual deployment
 
-[`apps/dashboard/infra/cloudshell-deploy.sh`](apps/dashboard/infra/cloudshell-deploy.sh) runs in AWS
+[`cloudshell-deploy.sh`](apps/dashboard/legacy/aws-app-runner/cloudshell-deploy.sh) runs in AWS
 CloudShell, which already provides Docker and the AWS CLI — no local install
 needed.
 
