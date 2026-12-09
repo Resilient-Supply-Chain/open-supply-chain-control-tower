@@ -5,9 +5,10 @@ Build src/data/scenario.json for the SR-99 serious game.
 Everything the game shows about January 16, 2023 comes from this file, and this file comes
 only from committed public data, so every number on screen can be traced:
 
-  data/raw/sr99_jan2023/            PeMS hourly speed/flow, station metadata, CHP incidents,
-                                     CHP flood/closure dispatcher log, Caltrans Truck AADT
-  Asset_Data_Team/risk_model/       OACT Dataset X (ERA5 + USGS, county-day)
+  apps/sr99-game/data/raw/sr99_jan2023/
+                                    PeMS hourly speed/flow, station metadata, CHP incidents,
+                                    CHP flood/closure dispatcher log, Caltrans Truck AADT
+  risk-model/data/features/         OACT Dataset X (ERA5 + USGS, county-day)
   Caltrans SHN postmile layer       SR-99 and I-5 road geometry (downloaded, then embedded)
 
 The decision rules, outcomes and scores are game design, not data. They come from the
@@ -26,8 +27,8 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-RAW = os.path.join(REPO, "data", "raw", "sr99_jan2023")
-DATASET_X = os.path.join(REPO, "Asset_Data_Team", "risk_model",
+RAW = os.path.join(REPO, "apps", "sr99-game", "data", "raw", "sr99_jan2023")
+DATASET_X = os.path.join(REPO, "risk-model", "data", "features",
                          "california_risk_model_data_dec2022_mar2023.csv")
 OUT = os.path.join(HERE, "..", "src", "data", "scenario.json")
 CALTRANS = ("https://gisdata.dot.ca.gov/arcgis/rest/services/CHhighway/"
@@ -207,12 +208,12 @@ def main():
                     "truck_aadt": int(near["TOT_TRK_AADT"]), "truck_share_pct": float(near["TRK_PERCENT_TOT"]),
                     "note": "Annual estimate, not a count of trucks affected by the flood"},
         "sources": [
-            "data/raw/sr99_jan2023/station_hour_sr99_lodi_acampo_2023-01-15_16.csv",
-            "data/raw/sr99_jan2023/station_metadata_sr99.csv",
-            "data/raw/sr99_jan2023/chp_incidents_sr99_2023-01-09_16.csv",
-            "data/raw/sr99_jan2023/chp_incident_detail_sr99_flood_closure_2023-01-09_16.csv",
-            "data/raw/sr99_jan2023/truck_aadt_sr99_2021-2024.csv",
-            "Asset_Data_Team/risk_model/california_risk_model_data_dec2022_mar2023.csv",
+            "apps/sr99-game/data/raw/sr99_jan2023/station_hour_sr99_lodi_acampo_2023-01-15_16.csv",
+            "apps/sr99-game/data/raw/sr99_jan2023/station_metadata_sr99.csv",
+            "apps/sr99-game/data/raw/sr99_jan2023/chp_incidents_sr99_2023-01-09_16.csv",
+            "apps/sr99-game/data/raw/sr99_jan2023/chp_incident_detail_sr99_flood_closure_2023-01-09_16.csv",
+            "apps/sr99-game/data/raw/sr99_jan2023/truck_aadt_sr99_2021-2024.csv",
+            "risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv",
             "Caltrans SHN Postmiles Tenth (gisdata.dot.ca.gov), SR-99 and I-5 geometry",
             "Mokelumne River: © OpenStreetMap contributors (ODbL 1.0), openstreetmap.org/copyright",
         ],

@@ -4,7 +4,7 @@ Source: Caltrans State Highway Network, postmiles at 0.1-mile spacing
 (SHN_Postmiles_Tenth, gisdata.dot.ca.gov). For each route the script keeps one
 travel direction of the mainline (no suffix routes), orders the points by
 odometer, splits the line where the route has a gap, simplifies it, and writes
-data/input/highways_caltrans.geojson.
+apps/dashboard/data/highways_caltrans.geojson.
 
 Run from anywhere (stdlib only, needs network):
     python apps/dashboard/tools/fetch_caltrans_highways.py
@@ -20,7 +20,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-OUT = os.path.join(REPO, "data", "input", "highways_caltrans.geojson")
+OUT = os.path.join(REPO, "apps", "dashboard", "data", "highways_caltrans.geojson")
 URL = ("https://gisdata.dot.ca.gov/arcgis/rest/services/CHhighway/"
        "SHN_Postmiles_Tenth/FeatureServer/0/query")
 

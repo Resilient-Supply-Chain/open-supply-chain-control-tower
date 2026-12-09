@@ -22,7 +22,7 @@ schedule are design assumptions, not data, and the game already says so.
 
 2. **Compared with outside public sources** for the event itself (below).
 
-3. **Read the provenance** of the weather dataset (`Asset_Data_Team/risk_model/Risk Model Training Data.xlsx`, feature guideline sheet).
+3. **Read the provenance** of the weather dataset (`risk-model/data/features/Risk Model Training Data.xlsx`, feature guideline sheet).
 
 Not re-downloaded: the PeMS and CHP extracts (PeMS needs a login), the Caltrans Truck AADT
 workbooks and ERA5. Those checks cover consistency with the committed extracts and public

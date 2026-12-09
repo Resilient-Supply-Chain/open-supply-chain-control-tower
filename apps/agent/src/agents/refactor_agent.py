@@ -9,6 +9,7 @@ from pydantic_ai import Agent
 from src.tools.schema import AffectedSME, AlertPriority, ResilienceReport, RiskSignal
 from src.tools.geo_engine import get_smes_in_radius
 from src.tools.data_bridge import run_conversion
+from src.paths import DATA_SERIES_JSON, RISK_PREDICTIONS_CSV
 
 
 class AgentConfig(BaseModel):
@@ -120,7 +121,7 @@ def process_risk_signal(
                     f"({signal.geo_center.lat:.4f}, {signal.geo_center.lon:.4f}) "
                     "are prioritized for monitoring."
                 ),
-                "An interactive map is available at `data/output/V2_MONTEREY_MAP.html`.",
+                "An interactive map is available at `apps/agent/data/legacy/old_output/V2_MONTEREY_MAP.html`.",
             ]
         )
         if signal.geo_center
@@ -194,21 +195,10 @@ def build_resilience_agent(config: AgentConfig) -> Agent[RiskSignal, ResilienceR
 __all__ = ["AgentConfig", "build_resilience_agent", "process_risk_signal"]
 
 
-def run_demo_conversion(*, project_root: Path) -> str:
+def run_demo_conversion() -> str:
     """Run the data bridge conversion for demo mode."""
 
-    source_file = (
-        project_root
-        / "data"
-        / "input"
-        / "registered_provider"
-        / "OSCCT_risk_model"
-        / "power_outage"
-        / "dec2022_mar2023"
-        / "OSCCT_risk_predict_model.csv"
-    )
-    dest_file = project_root / "data" / "output" / "data_series.json"
-    return run_conversion(source_file=source_file, dest_file=dest_file)
+    return run_conversion(source_file=RISK_PREDICTIONS_CSV, dest_file=DATA_SERIES_JSON)
 
 
 __all__.append("run_demo_conversion")

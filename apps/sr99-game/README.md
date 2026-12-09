@@ -70,7 +70,7 @@ Keys: **1 / 2 / 3** to choose, **Ctrl+Alt+R** to restart the current run (past r
 
 | Path | Contents |
 |---|---|
-| `scripts/build_game_data.py` | Builds `src/data/scenario.json` from `data/raw/sr99_jan2023/`, Dataset X and the Caltrans postmile layer. Run from the repo root: `python apps/sr99-game/scripts/build_game_data.py` |
+| `scripts/build_game_data.py` | Builds `src/data/scenario.json` from `data/raw/sr99_jan2023/`, Dataset X (`risk-model/data/features/`) and the Caltrans postmile layer. Run from the repo root: `python apps/sr99-game/scripts/build_game_data.py` |
 | `src/data/scenario.json` | Generated. Every historical number on screen comes from here |
 | `src/model/design.ts` | Decision rules, outcomes, score weights and wording, carried over from the team's v0.3 prototype |
 | `src/model/game.ts` | The five-screen flow as a pure reducer, with every guard (no early decisions, no closed-mainline entry) |
