@@ -14,10 +14,13 @@ risk-model/
 │   │   ├── california_risk_model_data_dec2022_mar2023.csv      # 训练数据 (X)：ERA5 + USGS，县-日
 │   │   ├── california_risk_model_data_dec2022_mar2023.parquet  # 同一份数据的 parquet 版本
 │   │   └── Risk Model Training Data.xlsx    # feature guideline（字段定义、单位）
-│   ├── eaglei/                              # EAGLE-I 停电原始数据 (Y)
-│   │   ├── eaglei_outages_with_events_2022.csv
-│   │   ├── eaglei_outages_with_events_2023.csv
-│   │   └── Guideline_OEDI_Updated.docx
+│   ├── eaglei/                              # EAGLE-I 停电数据 (Y)
+│   │   ├── Guideline_OEDI_Updated.docx      # PNNL 数据集说明（OEDI submission 6458）
+│   │   ├── merge_eaglei_raw.py              # 原始 15 分钟数据 → PNNL 格式的停电记录
+│   │   ├── with_events/                     # 与 DOE-417 匹配的停电（现有模型在用）
+│   │   │   ├── eaglei_outages_with_events_2022.csv
+│   │   │   └── eaglei_outages_with_events_2023.csv
+│   │   └── merged/                          # 加州全部停电记录 2014–2025 + 各县用户数，见 merged/README.md
 │   └── oe-417/                              # DOE OE-417 年度汇总 2010–2023
 │
 ├── outage-risk/                             # 模型一：停电风险（概率）模型
@@ -54,7 +57,8 @@ notebook 中的路径都相对于 notebook 所在目录，请在对应子目录�
 | 数据集 | 说明 |
 |---|---|
 | `california_risk_model_data_dec2022_mar2023.csv` | 2022 年 12 月至 2023 年 3 月加州各县的逐日天气与水文特征，共 7,018 条记录、36 个字段 |
-| `eaglei_outages_with_events_2022/2023.csv` | EAGLE-I 历史停电记录，包含事件 ID、州名、县名、停电起止时间、受影响用户数等字段 |
+| `eaglei/with_events/eaglei_outages_with_events_2022/2023.csv` | EAGLE-I 停电记录中能匹配到 DOE-417 报告的部分，包含事件 ID、事件类型、县名、停电起止时间、受影响用户数等字段。事件类型是按州和时间窗口匹配的，不能直接当作停电原因 |
+| `eaglei/merged/eaglei_outages_{年}_merged_CA.csv` | 加州全部县级停电记录（≥ 200 户），2014–2023 来自 PNNL，2024–2025 由 `merge_eaglei_raw.py` 生成。时间为 UTC；2018 年以前覆盖不全 |
 | `risk_model_y.csv` | 目标变量，由停电数据聚合而来，标注各县是否在某日发生停电（1 = 停电，0 = 未停电） |
 
 **主要特征（X）：**
