@@ -15,7 +15,8 @@ risk-model/
 │   │   ├── california_risk_model_data_dec2022_mar2023.parquet  # 同一份数据的 parquet 版本
 │   │   ├── Risk Model Training Data.xlsx    # feature guideline（字段定义、单位）
 │   │   ├── dataset_x_v2_202212_202303.parquet  # 训练数据 (X) v2：修复审计问题后的 ERA5 天气特征，县-PST日
-│   │   └── dataset_x_v2_202212_202303.csv      # 同一份数据的 csv 版本
+│   │   ├── dataset_x_v2_202212_202303.csv      # 同一份数据的 csv 版本
+│   │   └── dataset_x_v2_2018-10_2025-12.parquet  # 训练数据 (X) v2 全量：2018-10-01 至 2025-12-31，仅天气特征，县-PST日
 │   ├── etl_v2/                              # X v2 天气 ETL 脚本与字段说明（见 etl_v2/README.md）
 │   ├── eaglei/                              # EAGLE-I 停电原始数据 (Y)
 │   │   ├── eaglei_outages_with_events_2022.csv

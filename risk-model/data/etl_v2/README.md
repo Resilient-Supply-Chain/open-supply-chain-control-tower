@@ -4,7 +4,7 @@ Owner: Hao He
 Last Updated: 2026-12-20
 Status: Full range built (Oct 2018 – Dec 2025, weather only); validation window Dec 2022 – Mar 2023
 
-This folder rebuilds the county-day weather features (Dataset X) for the outage risk model. It fixes the issues in the Dec 8, 2026 training-data audit. The old file `../features/california_risk_model_data_dec2022_mar2023.csv` (v1) is left unchanged because the dashboard and the SR-99 game read it. The new outputs are `../features/dataset_x_v2_202212_202303.parquet` (and `.csv`), the validation window, and `dataset_x_v2_2018-10_2025-12.parquet`, the full range (19.8 MB, kept out of git; see Full range below).
+This folder rebuilds the county-day weather features (Dataset X) for the outage risk model. It fixes the issues in the Dec 8, 2026 training-data audit. The old file `../features/california_risk_model_data_dec2022_mar2023.csv` (v1) is left unchanged because the dashboard and the SR-99 game read it. The new outputs are `../features/dataset_x_v2_202212_202303.parquet` (and `.csv`), the validation window, and `../features/dataset_x_v2_2018-10_2025-12.parquet`, the full range (19.8 MB; see Full range below).
 
 ## What changed from v1
 
@@ -92,7 +92,7 @@ Checks on the full file:
 - Statewide mean county rain by water year: WY2019 946 mm, WY2020 491, WY2021 347, WY2022 548, WY2023 1,022, WY2024 746, WY2025 681.
 - NOAA GHCN-Daily, Oct 2018 – Dec 2025, daily correlation with the county mean: San Francisco 0.89, Sacramento 0.90, Los Angeles 0.93, Fresno 0.83, San Diego 0.82. San Francisco averages 552 mm/yr vs 544 at the station; counties that reach into foothills or mountains (Sacramento, Fresno, San Diego) run above their airport stations.
 
-Where the file lives: it is not committed, because large data stays out of git (audit section 3.1). Rebuild it with the commands below, or ask Hao for the file until it has a shared home (GitHub Release, Git LFS or cloud storage).
+Where the file lives: `risk-model/data/features/dataset_x_v2_2018-10_2025-12.parquet`, and the same file (with a SHA-256 checksum) in the GitHub release [`dataset-x-v2-2018-10_2025-12`](https://github.com/Resilient-Supply-Chain/open-supply-chain-control-tower/releases/tag/dataset-x-v2-2018-10_2025-12). It is committed so that code can read it from the repo path; audit section 3.1 prefers large data outside git, so commit a rebuilt version only when it changes, to keep the repo small (each version adds about 20 MB to history).
 
 ## Known limitations and open questions
 
@@ -148,3 +148,4 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 - 2026-12-13: Initial version (Hao He). Validation window Dec 2022 – Mar 2023 built and committed.
 - 2026-12-20: Full range Oct 2018 – Dec 2025 built through Google Earth Engine, with ARCO-ERA5 filling blank hours; negative-rain clip in `process_era5.py` (Hao He).
+- 2026-12-20: Full-range file committed to `../features/` and published as a GitHub release (Hao He).
