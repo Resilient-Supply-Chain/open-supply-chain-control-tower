@@ -48,6 +48,7 @@ button.back { padding: 6px 12px; font-size: var(--fs-sm); border-radius: 999px; 
 .stage { animation: enter 0.45s ease both; display: grid; gap: 14px; }
 @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .grid.two { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px; }
+.grid.one { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 @media (max-width: 860px) { .grid.two { grid-template-columns: 1fr; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; backdrop-filter: blur(8px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25); min-width: 0; }
 .eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: var(--fs-xs); color: var(--accent); font-weight: 600; margin-bottom: 6px; }
@@ -144,6 +145,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .map-legend li { display: flex; align-items: center; gap: 6px; }
 .lg { display: inline-block; width: 18px; height: 0; border-top: 4px solid var(--accent); }
 .lg.i5 { border-top: 3px solid #7d939f; }
+.i5-slow circle { fill: #0d1b24; stroke: #d9e4ea; stroke-width: 2.5; }
+.i5-slow text { fill: #d9e4ea; font-size: 11px; }
+.lg.dot.i5-slow { background: #0d1b24; border: 2.5px solid #d9e4ea; box-sizing: border-box; }
 .lg.closure { border-top-color: var(--red); }
 .lg.city { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #e6f1f6; margin: 0 5px; }
 .lg-icon { width: 18px; height: 18px; flex: 0 0 auto; overflow: visible; }

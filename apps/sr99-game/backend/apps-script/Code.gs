@@ -45,7 +45,7 @@ const COLUMNS = [
   ['started_at', (r) => r.started_at, 'When the player picked a mode (UTC, ISO 8601).'],
   ['finished_at', (r) => r.finished_at, 'When the debrief appeared (UTC, ISO 8601).'],
   ['mode', (r) => r.mode, 'standard = usual weather advisory only; oact = the same plus the OACT risk card.'],
-  ['alternate_feasible', (r) => r.feasible, 'Advanced setting "Pretend a safe alternate route (I-5) is open". TRUE = what-if with I-5 open (the default).'],
+  ['alternate_feasible', (r) => r.feasible, 'I-5 alternate setting. TRUE = I-5 open, as on the real day (the default). FALSE = the what-if "I-5 can\'t be confirmed as a detour" (Advanced settings). Before Dec 2026 the setting read "Pretend a safe alternate route (I-5) is open"; TRUE meant the same thing.'],
   ['choice_0730', (r) => r.choice, 'The 7:30 am dispatch decision. Codes below.'],
   ['choice_1511', (r) => r.tactical, 'The decision at the 15:11 closure. Codes below.'],
   ['outcome', (r) => r.outcome, 'The ending the two choices led to. Codes below.'],
@@ -79,11 +79,11 @@ const CODES = [
   ['choice_1511', 'continue_safe_hold', 'Stay at the safe spot (after waiting first)'],
   ['choice_1511', 'complete_review', 'See how the I-5 check worked out (after checking I-5)'],
   ['outcome', 'proceed_hold', 'Went ahead, then waited before the closure ($3,800, 9.5 h, penalty 50, score 36)'],
-  ['outcome', 'proceed_review_failed_hold', 'Detour not confirmed, so you waited ($3,950, 10 h, penalty 50, score 34)'],
+  ['outcome', 'proceed_review_failed_hold', 'Detour not confirmed, so you waited, what-if ($3,950, 10 h, penalty 50, score 34)'],
   ['outcome', 'stage_hold', 'Waited somewhere safe ahead of time ($600, 6 h, penalty 10, score 78)'],
-  ['outcome', 'review_feasible', 'Switched early to an open alternate route, what-if ($900, 3 h, penalty 15, score 81)'],
-  ['outcome', 'proceed_divert_feasible', 'Detoured late to an open alternate route, what-if ($2,600, 7 h, penalty 45, score 50)'],
-  ['outcome', 'review_unavailable_stage', 'I-5 not confirmed, so you waited somewhere safe ($750, 6.5 h, penalty 10, score 76)'],
+  ['outcome', 'review_feasible', 'Switched early to I-5, which was open that day ($900, 3 h, penalty 15, score 81)'],
+  ['outcome', 'proceed_divert_feasible', 'Detoured late to I-5, which was open that day ($2,600, 7 h, penalty 45, score 50)'],
+  ['outcome', 'review_unavailable_stage', 'I-5 not confirmed, so you waited somewhere safe, what-if ($750, 6.5 h, penalty 10, score 76)'],
 ];
 const GUIDE_SHEET_NAME = 'column guide';
 

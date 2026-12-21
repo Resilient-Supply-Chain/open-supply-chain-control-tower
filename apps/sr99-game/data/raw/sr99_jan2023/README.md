@@ -25,7 +25,11 @@ Nothing in the dashboard or agent reads these files at runtime (see
 | `chp_incident_detail_sr99_flood_closure_2023-01-09_16.csv` | 327 | 1 row per dispatcher log entry | Free-text log for the 22 flood/closure incidents only (phone numbers and plates redacted) |
 | `tmg_trucks_sr99_2021-06.csv` | 2,700 | 1 row per station per day per vehicle class | Truck classification counts on SR-99, June 2021 |
 | `truck_aadt_sr99_2021-2024.csv` | 501 | 1 row per count location per year | Caltrans Truck AADT for SR-99, 2021–2024, with estimated absolute postmile (`abs_pm_est`) |
+| `station_metadata_i5.csv` | 199 | 1 row per detector station | I-5 PeMS stations in D3/D10 alongside the game map (absolute postmile 468–522, Stockton to Sacramento) |
+| `station_hour_i5_stockton_sacramento_2023-01-16.csv` | 2,376 | 1 row per station per hour | Hourly flow, occupancy, speed and % observed for the 99 I-5 mainline stations on that stretch, Jan 16 |
+| `chp_incidents_i5_stockton_sacramento_2023-01-16.csv` | 16 | 1 row per incident | All CHP incidents on that stretch of I-5 on Jan 16 (none is a closure; one ramp flooding report) |
 | `build_extracts.py` | — | — | Rebuilds the PeMS and CHP files from the raw PeMS downloads |
+| `build_extracts_i5.py` | — | — | Rebuilds the three I-5 files from the same raw downloads |
 | `build_truck_aadt.py` | — | — | Downloads the Caltrans Truck AADT workbooks and rebuilds `truck_aadt_sr99_2021-2024.csv` |
 
 ## Key fields
@@ -87,6 +91,7 @@ Then run:
 
 ```bash
 python apps/sr99-game/data/raw/sr99_jan2023/build_extracts.py --raw-dir /path/to/downloads
+python apps/sr99-game/data/raw/sr99_jan2023/build_extracts_i5.py --raw-dir /path/to/downloads
 ```
 
 Truck AADT is downloaded directly from the

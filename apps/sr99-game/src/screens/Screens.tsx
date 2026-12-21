@@ -19,6 +19,12 @@ import { getConsent, loggingEnabled, noteAutoplay, playerId, setConsent } from '
 type P = { s: GameState; dispatch: Dispatch<Action> };
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 const hhmm = (iso: string) => iso.slice(11, 16);
+/** "I5 N / Monte Diablo Ave Ofr" -> "the northbound Monte Diablo Ave off-ramp" (other forms pass through). */
+const chpPlace = (loc: string) => {
+  const m = /^I5 ([NS]) \/ (.+?) (Ofr|Onr)$/.exec(loc.trim());
+  if (!m) return loc;
+  return `the ${m[1] === 'N' ? 'northbound' : 'southbound'} ${m[2]} ${m[3] === 'Ofr' ? 'off-ramp' : 'on-ramp'}`;
+};
 const pct = (w: number) => `${Math.round(w * 100)}%`;
 /** "15:30" -> "3:30 pm" for prose; the replay keeps 24-hour clocks. */
 const ampm = (clock: string) => {
@@ -97,11 +103,12 @@ export function Mission({ s, dispatch }: P) {
           <summary>Advanced settings</summary>
           <p className="note">Shortcuts: press 1–3 to choose, Ctrl+Alt+R to restart.</p>
           <label>
-            <input type="checkbox" checked={s.feasible}
-              onChange={(e) => dispatch({ type: 'setFeasible', feasible: e.target.checked })} />
-            {' '}Pretend a safe alternate route (I-5) is open
+            <input type="checkbox" checked={!s.feasible}
+              onChange={(e) => dispatch({ type: 'setFeasible', feasible: !e.target.checked })} />
+            {' '}What-if: I-5 can’t be confirmed as a detour
           </label>
-          <p className="note">A what-if, not I-5’s real status that day. Keep it the same across runs you compare.</p>
+          <p className="note">Off (the default) follows the record: I-5 was open that day. On is a teaching
+            what-if about counting on a detour you haven’t checked. Keep it the same across runs you compare.</p>
         </details>
         {s.history.length > 0 && (
           <button className="ghost" onClick={() => dispatch({ type: 'clearHistory' })}>Clear local runs ({s.history.length})</button>
@@ -294,6 +301,10 @@ export function Debrief({ s, dispatch }: P) {
   const sub = subScores(o);
   const end = truckForOutcome(id);
   const w = SCENARIO.weather;
+  const i5 = SCENARIO.i5_status;
+  const i5Passage = i5.nb_hourly.find((h) => h.hour === 15)!;
+  const i5Low = Math.min(...i5.nb_hourly.map((h) => h.median_speed_mph));
+  const i5Series: HourObs[] = i5.nb_hourly.map((h) => ({ hour: h.hour, speed_mph: h.median_speed_mph, flow: 0, pct_observed: 100 }));
   const obs = SCENARIO.observations;
   const later = SCENARIO.later_reports;
   const estimatedCount = SCENARIO.detector_contrast_noon.filter((r) => r.pct_observed === 0).length;
@@ -373,9 +384,32 @@ export function Debrief({ s, dispatch }: P) {
         <section className="panel">
           <h2>Where your plan ended</h2>
           <CorridorMap revealedStep={SCENARIO.replay.length - 1} closureState="locked"
-            truckMeasure={end.measure} truckOnI5={end.onI5} highlightI5={end.onI5}
-            truckStatus={end.onI5 ? 'Hypothetical I-5 alternate' : 'Simulated end position'} />
+            truckMeasure={end.measure} truckOnI5={end.onI5} highlightI5={end.onI5} i5Evidence
+            truckStatus={end.onI5 ? 'On I-5 (open that day)' : 'Simulated end position'} />
         </section>
+        <section className="panel">
+          <span className="tag">Historical · I-5 northbound sensors</span>
+          <h2>Meanwhile, I-5 stayed open</h2>
+          <HourChart field="speed_mph" max={80} title="Median reported speed (mph)" marks={[15]} series={[
+            { data: i5Series, label: `I-5 NB, Stockton to Sacramento · ${i5.stations_reliable_nb} sensors`, className: 'observed' },
+          ]} />
+          <p>
+            CHP logged {i5.chp_incidents} incidents on this stretch of I-5 on January 16 and <b>{i5.chp_closures === 0 ? 'no closures' : `${i5.chp_closures} closures`}</b>
+            {i5.flood_reports.length > 0 && <> ({i5.flood_reports.length === 1 ? 'one flooding report' : `${i5.flood_reports.length} flooding reports`}: {i5.flood_reports.map((f) => `${chpPlace(f.location)} at ${hhmm(f.time)}`).join('; ')})</>}.
+            Northbound sensors showed a median of <b>{i5Passage.median_speed_mph} mph</b> at 15:00, near your planned
+            passage, and the hourly median never fell below {i5Low} mph. The slowest reading was {i5.slowest.speed_mph} mph
+            at {i5.slowest.name.replace(/^5NB at /, '')} around {String(i5.slowest.hour).padStart(2, '0')}:00.
+          </p>
+          <p className="note">
+            Based on {i5.stations_reliable_nb} of {i5.stations_mainline} I-5 sensors on this stretch: the northbound ones with at
+            least half real readings every hour. {i5.note} {s.feasible
+              ? 'Your run followed the record, so a detour to I-5 was possible.'
+              : 'Your run used the what-if where I-5 couldn’t be confirmed, which is not what happened.'}
+          </p>
+        </section>
+      </div>
+
+      <div className="grid one">
         <section className="panel">
           <h2>Later that day on SR-99</h2>
           <p className="note">

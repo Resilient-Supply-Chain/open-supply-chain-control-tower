@@ -6875,6 +6875,180 @@
   "soil_moisture_wetter_than_pct_prior_window": 91.3,
   "soil_moisture_wetter_than_pct_full_period": 91.74
  },
+ "i5_status": {
+  "day": "2023-01-16",
+  "abs_pm_range": [
+   468.0,
+   522.0
+  ],
+  "stations_mainline": 99,
+  "stations_reporting": 31,
+  "stations_reliable_nb": 17,
+  "reliable_rule": "Northbound sensors with at least 50% real readings in every hour",
+  "nb_hourly": [
+   {
+    "hour": 0,
+    "median_speed_mph": 64.4,
+    "min_speed_mph": 60.7,
+    "stations": 17
+   },
+   {
+    "hour": 1,
+    "median_speed_mph": 64.1,
+    "min_speed_mph": 60.4,
+    "stations": 17
+   },
+   {
+    "hour": 2,
+    "median_speed_mph": 64.7,
+    "min_speed_mph": 57.7,
+    "stations": 17
+   },
+   {
+    "hour": 3,
+    "median_speed_mph": 62.7,
+    "min_speed_mph": 58.1,
+    "stations": 17
+   },
+   {
+    "hour": 4,
+    "median_speed_mph": 61.9,
+    "min_speed_mph": 53.2,
+    "stations": 17
+   },
+   {
+    "hour": 5,
+    "median_speed_mph": 59.3,
+    "min_speed_mph": 51.3,
+    "stations": 17
+   },
+   {
+    "hour": 6,
+    "median_speed_mph": 58.6,
+    "min_speed_mph": 53.5,
+    "stations": 17
+   },
+   {
+    "hour": 7,
+    "median_speed_mph": 57.8,
+    "min_speed_mph": 50.8,
+    "stations": 17
+   },
+   {
+    "hour": 8,
+    "median_speed_mph": 56.3,
+    "min_speed_mph": 49.6,
+    "stations": 17
+   },
+   {
+    "hour": 9,
+    "median_speed_mph": 56.2,
+    "min_speed_mph": 47.4,
+    "stations": 17
+   },
+   {
+    "hour": 10,
+    "median_speed_mph": 55.9,
+    "min_speed_mph": 45.9,
+    "stations": 17
+   },
+   {
+    "hour": 11,
+    "median_speed_mph": 56.2,
+    "min_speed_mph": 46.1,
+    "stations": 17
+   },
+   {
+    "hour": 12,
+    "median_speed_mph": 55.3,
+    "min_speed_mph": 45.5,
+    "stations": 17
+   },
+   {
+    "hour": 13,
+    "median_speed_mph": 57.1,
+    "min_speed_mph": 49.2,
+    "stations": 17
+   },
+   {
+    "hour": 14,
+    "median_speed_mph": 56.0,
+    "min_speed_mph": 51.3,
+    "stations": 17
+   },
+   {
+    "hour": 15,
+    "median_speed_mph": 59.0,
+    "min_speed_mph": 53.7,
+    "stations": 17
+   },
+   {
+    "hour": 16,
+    "median_speed_mph": 59.3,
+    "min_speed_mph": 53.4,
+    "stations": 17
+   },
+   {
+    "hour": 17,
+    "median_speed_mph": 58.2,
+    "min_speed_mph": 53.6,
+    "stations": 17
+   },
+   {
+    "hour": 18,
+    "median_speed_mph": 58.5,
+    "min_speed_mph": 53.9,
+    "stations": 17
+   },
+   {
+    "hour": 19,
+    "median_speed_mph": 60.5,
+    "min_speed_mph": 52.9,
+    "stations": 17
+   },
+   {
+    "hour": 20,
+    "median_speed_mph": 61.9,
+    "min_speed_mph": 52.5,
+    "stations": 17
+   },
+   {
+    "hour": 21,
+    "median_speed_mph": 63.0,
+    "min_speed_mph": 53.4,
+    "stations": 17
+   },
+   {
+    "hour": 22,
+    "median_speed_mph": 64.0,
+    "min_speed_mph": 56.9,
+    "stations": 17
+   },
+   {
+    "hour": 23,
+    "median_speed_mph": 61.4,
+    "min_speed_mph": 56.0,
+    "stations": 17
+   }
+  ],
+  "slowest": {
+   "station": 3413014,
+   "name": "5NB at Twin Cities Rd",
+   "abs_pm": 497.212,
+   "hour": 12,
+   "speed_mph": 45.5
+  },
+  "chp_incidents": 16,
+  "chp_closures": 0,
+  "flood_reports": [
+   {
+    "incident_id": 21408555,
+    "time": "2023-01-16T03:50:00",
+    "location": "I5 N / Monte Diablo Ave Ofr"
+   }
+  ],
+  "note": "January 16, 2023 was Martin Luther King Jr. Day, so traffic may have been lighter than on a usual Monday."
+ },
  "freight": {
   "year": 2023,
   "location": "LODI, JCT. RTE. 12 EAST",
@@ -6889,8 +7063,11 @@
   "apps/sr99-game/data/raw/sr99_jan2023/chp_incidents_sr99_2023-01-09_16.csv",
   "apps/sr99-game/data/raw/sr99_jan2023/chp_incident_detail_sr99_flood_closure_2023-01-09_16.csv",
   "apps/sr99-game/data/raw/sr99_jan2023/truck_aadt_sr99_2021-2024.csv",
+  "apps/sr99-game/data/raw/sr99_jan2023/station_metadata_i5.csv",
+  "apps/sr99-game/data/raw/sr99_jan2023/station_hour_i5_stockton_sacramento_2023-01-16.csv",
+  "apps/sr99-game/data/raw/sr99_jan2023/chp_incidents_i5_stockton_sacramento_2023-01-16.csv",
   "risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv",
   "Caltrans SHN Postmiles Tenth (gisdata.dot.ca.gov), SR-99 and I-5 geometry",
-  "Mokelumne River: © OpenStreetMap contributors (ODbL 1.0), openstreetmap.org/copyright"
+  "Mokelumne River: \u00a9 OpenStreetMap contributors (ODbL 1.0), openstreetmap.org/copyright"
  ]
 }

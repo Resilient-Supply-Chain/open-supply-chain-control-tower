@@ -4,6 +4,10 @@
  * Everything here is a design assumption carried over from the team's v0.3 prototype
  * (OACT_SR99_Visual_Game_Prototype_v0.3.html), not data. Historical records live in
  * src/data/scenario.json, which is generated from committed public data.
+ *
+ * The alternate-route setting: `feasible = true` is the historical record (CHP logged no I-5
+ * closures on January 16, 2023 and northbound I-5 kept moving; see scenario.i5_status).
+ * `feasible = false` is a what-if kept as a teaching case: a detour you can't confirm.
  */
 
 export type Mode = 'standard' | 'oact';
@@ -60,7 +64,7 @@ export const OUTCOMES: Record<OutcomeId, Outcome> = {
     incrementalCostUsd: 3800, additionalDelayHours: 9.5, riskPenalty: 50, v03Score: 36, feasibility: 'both',
   },
   proceed_review_failed_hold: {
-    label: 'Detour not confirmed, so you waited',
+    label: 'Detour not confirmed, so you waited (what-if)',
     incrementalCostUsd: 3950, additionalDelayHours: 10, riskPenalty: 50, v03Score: 34, feasibility: 'unverified_only',
   },
   stage_hold: {
@@ -68,15 +72,15 @@ export const OUTCOMES: Record<OutcomeId, Outcome> = {
     incrementalCostUsd: 600, additionalDelayHours: 6, riskPenalty: 10, v03Score: 78, feasibility: 'both',
   },
   review_feasible: {
-    label: 'Switched early to an open alternate route (what-if)',
+    label: 'Switched early to I-5, which was open that day',
     incrementalCostUsd: 900, additionalDelayHours: 3, riskPenalty: 15, v03Score: 81, feasibility: 'feasible_only',
   },
   proceed_divert_feasible: {
-    label: 'Detoured late to an open alternate route (what-if)',
+    label: 'Detoured late to I-5, which was open that day',
     incrementalCostUsd: 2600, additionalDelayHours: 7, riskPenalty: 45, v03Score: 50, feasibility: 'feasible_only',
   },
   review_unavailable_stage: {
-    label: 'I-5 not confirmed, so you waited somewhere safe',
+    label: 'I-5 not confirmed, so you waited somewhere safe (what-if)',
     incrementalCostUsd: 750, additionalDelayHours: 6.5, riskPenalty: 10, v03Score: 76, feasibility: 'unverified_only',
   },
 };
@@ -110,8 +114,8 @@ export const PROCEED_TACTICAL: ChoiceText[] = [
   { id: 'hold', key: '1', label: 'Wait safely before the closure', subtitle: 'There is no word yet on when the road will reopen.' },
   {
     id: 'review_authorized_diversion', key: '2', label: 'Ask to take an approved detour',
-    subtitle: 'Checking takes extra time and money. If the detour can’t be confirmed, you wait safely.',
-    subtitleIfFeasible: 'In this what-if, a major alternate route is open. It is checked before you turn off.',
+    subtitle: 'Checking takes extra time and money. In this what-if the detour can’t be confirmed, so you wait safely.',
+    subtitleIfFeasible: 'On this day I-5 was open: CHP logged no I-5 closures. It is checked before you turn off.',
   },
   { id: 'enter_closed_mainline', key: '3', label: 'Drive into the closed section', subtitle: 'Not allowed: the road is closed.', disabled: true },
 ];
@@ -121,8 +125,8 @@ export const STAGE_TACTICAL: ChoiceText[] = [
 export const ALTERNATE_TACTICAL: ChoiceText[] = [
   {
     id: 'complete_review', key: '1', label: 'See how the I-5 check worked out',
-    subtitle: 'I-5 couldn’t be confirmed, so you wait somewhere safe.',
-    subtitleIfFeasible: 'In this what-if, I-5 is open and allowed.',
+    subtitle: 'In this what-if, I-5 couldn’t be confirmed, so you wait somewhere safe.',
+    subtitleIfFeasible: 'On this day I-5 was open and moving: CHP logged no I-5 closures.',
   },
 ];
 

@@ -4,6 +4,7 @@ import {
   isEligible,
   OUTCOMES,
   resolveOutcome,
+  SIMULATION,
   tacticalChoices,
   type InitialChoice,
   type OutcomeId,
@@ -166,6 +167,41 @@ describe('scenario data', () => {
     for (const line of [SCENARIO.map.sr99, SCENARIO.map.i5]) {
       for (let i = 1; i < line.measures.length; i++) expect(line.measures[i]).toBeGreaterThan(line.measures[i - 1]);
     }
+  });
+});
+
+describe('I-5 alternate route on January 16 (historical record)', () => {
+  const i5 = SCENARIO.i5_status;
+  it('had no CHP closures on the stretch next to the SR-99 slice', () => {
+    expect(i5.day).toBe('2023-01-16');
+    expect(i5.chp_closures).toBe(0);
+    expect(i5.chp_incidents).toBe(16);
+    expect(i5.flood_reports.map((f) => f.location)).toEqual(['I5 N / Monte Diablo Ave Ofr']);
+  });
+  it('kept northbound traffic moving every hour, from sensors with real readings', () => {
+    expect(i5.stations_reliable_nb).toBe(17);
+    expect(i5.nb_hourly).toHaveLength(24);
+    for (const h of i5.nb_hourly) {
+      expect(h.stations).toBe(i5.stations_reliable_nb);
+      expect(h.median_speed_mph).toBeGreaterThan(50);
+    }
+    expect(i5.nb_hourly.find((h) => h.hour === 15)!.median_speed_mph).toBe(59);
+    expect(i5.slowest).toMatchObject({ name: '5NB at Twin Cities Rd', hour: 12, speed_mph: 45.5 });
+  });
+  it('places the slowest I-5 reading on the drawn I-5 line', () => {
+    const m = SCENARIO.map.i5.measures;
+    expect(i5.slowest.abs_pm).toBeGreaterThan(m[0]);
+    expect(i5.slowest.abs_pm).toBeLessThan(m[m.length - 1]);
+    const [lon, lat] = pointAtMeasure(SCENARIO.map.i5, i5.slowest.abs_pm);
+    expect(lat).toBeCloseTo(38.281, 2);
+    expect(lon).toBeCloseTo(-121.457, 2);
+  });
+  it('labels only the endings that contradict the record as what-ifs', () => {
+    for (const o of Object.values(OUTCOMES)) {
+      if (o.feasibility === 'unverified_only') expect(o.label).toMatch(/what-if/);
+      else expect(o.label).not.toMatch(/what-if/);
+    }
+    expect(SIMULATION.alternateFeasibleDefault).toBe(true);
   });
 });
 

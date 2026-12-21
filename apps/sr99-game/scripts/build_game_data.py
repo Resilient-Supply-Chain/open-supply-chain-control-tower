@@ -10,6 +10,9 @@ only from committed public data, so every number on screen can be traced:
                                     CHP flood/closure dispatcher log, Caltrans Truck AADT
   risk-model/data/features/         OACT Dataset X (ERA5 + USGS, county-day)
   Caltrans SHN postmile layer       SR-99 and I-5 road geometry (downloaded, then embedded)
+  apps/sr99-game/data/raw/sr99_jan2023/*_i5_*.csv
+                                    I-5 hourly speeds and CHP incidents on January 16 (the
+                                    alternate route's real status that day)
 
 The decision rules, outcomes and scores are game design, not data. They come from the
 team's v0.3 prototype and live in src/model/design.ts, not here.
@@ -38,6 +41,8 @@ DAY = "2023-01-16"
 SLICE = (236.0, 298.0)          # SR-99 absolute postmile window drawn on the map
 WOODBRIDGE_NB = 1006610         # observed station at the closure (100% observed)
 TURNER_NB = 1068610             # neighbouring station, 0% observed (PeMS estimate)
+I5_PM = (468.0, 522.0)          # I-5 absolute postmiles alongside the SR-99 slice
+I5_RELIABLE_PCT = 50            # an I-5 sensor counts as reliable if every hour is >= 50% observed
 
 # Replay steps: (id, CHP dispatcher log detail_id, short summary). Times, incident IDs and
 # locations are read from the log, not typed here. The summaries paraphrase the log entry.
@@ -166,6 +171,40 @@ def main():
     prior = sj[(sj["date"] >= "2022-12-01") & (sj["date"] <= "2023-01-15")]["soil_moisture_mean"].dropna()
     full = sj["soil_moisture_mean"].dropna()
 
+    # --- I-5 on the same day: was the alternate route open and moving? ------------------
+    i5_meta = pd.read_csv(os.path.join(RAW, "station_metadata_i5.csv")).set_index("ID")
+    i5_hour = pd.read_csv(os.path.join(RAW, "station_hour_i5_stockton_sacramento_2023-01-16.csv"))
+    i5_hour = i5_hour.merge(i5_meta[["Name", "Abs_PM"]], left_on="station", right_index=True)
+    nb = i5_hour[i5_hour["direction"] == "N"].copy()
+    nb["hour"] = nb["timestamp"].str[11:13].astype(int)
+    min_obs = nb.groupby("station")["pct_observed"].min()
+    reliable = nb[nb["station"].isin(min_obs[min_obs >= I5_RELIABLE_PCT].index)]
+    by_hour = reliable.groupby("hour").agg(median=("avg_speed", "median"), low=("avg_speed", "min"),
+                                           n=("station", "nunique"))
+    slow = reliable.sort_values("avg_speed").iloc[0]
+    i5_chp = pd.read_csv(os.path.join(RAW, "chp_incidents_i5_stockton_sacramento_2023-01-16.csv"))
+    i5_floods = i5_chp[i5_chp["description"].str.contains("FLOOD", na=False)]
+    i5_status = {
+        "day": DAY,
+        "abs_pm_range": list(I5_PM),
+        "stations_mainline": int(i5_hour["station"].nunique()),
+        "stations_reporting": int(i5_hour.loc[i5_hour["pct_observed"] > 0, "station"].nunique()),
+        "stations_reliable_nb": int(reliable["station"].nunique()),
+        "reliable_rule": f"Northbound sensors with at least {I5_RELIABLE_PCT}% real readings in every hour",
+        "nb_hourly": [{"hour": int(h), "median_speed_mph": round(float(r["median"]), 1),
+                       "min_speed_mph": round(float(r["low"]), 1), "stations": int(r["n"])}
+                      for h, r in by_hour.iterrows()],
+        "slowest": {"station": int(slow["station"]), "name": slow["Name"].strip(),
+                    "abs_pm": round(float(slow["Abs_PM"]), 3), "hour": int(slow["hour"]),
+                    "speed_mph": round(float(slow["avg_speed"]), 1)},
+        "chp_incidents": int(len(i5_chp)),
+        "chp_closures": int(i5_chp["description"].str.contains("CLOSURE", na=False).sum()),
+        "flood_reports": [{"incident_id": int(r.incident_id), "time": utc_naive(r.timestamp),
+                           "location": r.location} for r in i5_floods.itertuples()],
+        "note": "January 16, 2023 was Martin Luther King Jr. Day, so traffic may have been lighter "
+                "than on a usual Monday.",
+    }
+
     # --- freight context (Truck AADT 2024 file; 2023 row nearest the closure) ------------
     aadt = pd.read_csv(os.path.join(RAW, "truck_aadt_sr99_2021-2024.csv"))
     a23 = aadt[(aadt["YEAR"] == 2023) & aadt["abs_pm_est"].notna()].copy()
@@ -204,6 +243,7 @@ def main():
             "soil_moisture_wetter_than_pct_prior_window": round(100 * float((prior < sm15).mean()), 2),
             "soil_moisture_wetter_than_pct_full_period": round(100 * float((full < sm15).mean()), 2),
         },
+        "i5_status": i5_status,
         "freight": {"year": 2023, "location": near["DESCRIPTION"], "abs_pm": round(float(near["abs_pm_est"]), 2),
                     "truck_aadt": int(near["TOT_TRK_AADT"]), "truck_share_pct": float(near["TRK_PERCENT_TOT"]),
                     "note": "Annual estimate, not a count of trucks affected by the flood"},
@@ -213,6 +253,9 @@ def main():
             "apps/sr99-game/data/raw/sr99_jan2023/chp_incidents_sr99_2023-01-09_16.csv",
             "apps/sr99-game/data/raw/sr99_jan2023/chp_incident_detail_sr99_flood_closure_2023-01-09_16.csv",
             "apps/sr99-game/data/raw/sr99_jan2023/truck_aadt_sr99_2021-2024.csv",
+            "apps/sr99-game/data/raw/sr99_jan2023/station_metadata_i5.csv",
+            "apps/sr99-game/data/raw/sr99_jan2023/station_hour_i5_stockton_sacramento_2023-01-16.csv",
+            "apps/sr99-game/data/raw/sr99_jan2023/chp_incidents_i5_stockton_sacramento_2023-01-16.csv",
             "risk-model/data/features/california_risk_model_data_dec2022_mar2023.csv",
             "Caltrans SHN Postmiles Tenth (gisdata.dot.ca.gov), SR-99 and I-5 geometry",
             "Mokelumne River: © OpenStreetMap contributors (ODbL 1.0), openstreetmap.org/copyright",
@@ -226,6 +269,11 @@ def main():
           f"{len(later)} later reports")
     for s in replay:
         print(f"  {s['time'][11:16]}  {s['id']:18s} {s['summary']}")
+    i = scenario["i5_status"]
+    at15 = next(h for h in i["nb_hourly"] if h["hour"] == 15)
+    print(f"  I-5: {i['chp_incidents']} CHP incidents, {i['chp_closures']} closures, "
+          f"{i['stations_reliable_nb']} reliable NB sensors, median {at15['median_speed_mph']} mph at 15:00, "
+          f"slowest {i['slowest']['speed_mph']} mph at {i['slowest']['name']} {i['slowest']['hour']}:00")
     w = scenario["weather"]
     print(f"  weather: {w['ar_days']}/{w['window_days']} AR days, soil moisture "
           f"{w['soil_moisture_pct_prior_window']} pct (n={w['soil_moisture_prior_n']})")

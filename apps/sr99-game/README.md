@@ -42,8 +42,9 @@ the dashboard's Docker image.
 
 Five screens: **Mission → Storm context → Dispatch → Replay → Debrief**.
 
-1. **Mission**: pick a mode. A facilitator setting toggles a *hypothetical* feasible I-5
-   alternate (off by default; keep it the same for comparison runs).
+1. **Mission**: pick a mode. By default I-5 is open, as it was that day. A facilitator
+   setting switches to a what-if where I-5 can't be confirmed (keep it the same for
+   comparison runs).
 2. **Storm context**: shared background for both modes.
 3. **Dispatch** (simulated 07:30): choose *Proceed on SR-99*, *Stage proactively* or
    *Review I-5*. OACT mode shows the evidence card here; Jan 16 observations stay hidden.
@@ -51,7 +52,8 @@ Five screens: **Mission → Storm context → Dispatch → Replay → Debrief**.
    closure, on a map drawn from Caltrans road geometry. At the closure the player picks a
    final action. Entering the closed mainline is never allowed.
 5. **Debrief**: the modeled outcome and score, all six strategies side by side, the observed
-   speed and flow, what happened after 15:11, and the data-quality caveats.
+   speed and flow, I-5's real status that day (no CHP closures; northbound speeds by hour),
+   what happened after 15:11, and the data-quality caveats.
 
 Keys: **1 / 2 / 3** to choose, **Ctrl+Alt+R** to restart the current run (past runs kept).
 
@@ -63,8 +65,9 @@ Keys: **1 / 2 / 3** to choose, **Ctrl+Alt+R** to restart the current run (past r
 | PeMS hourly speed and flow at Woodbridge Rd (100% observed) | The truck's position (a timing rule, not tracked movement) |
 | PeMS `% observed` showing 4 of 6 nearby sensors were estimates | All costs, delays, safety penalties and scores |
 | San Joaquin atmospheric-river days and soil moisture (Dataset X) | That the evidence card would have been available at 07:30 |
-| Caltrans Truck AADT near Lodi (annual estimate) | Whether an I-5 alternate was feasible |
+| Caltrans Truck AADT near Lodi (annual estimate) | The "I-5 can't be confirmed" what-if |
 | SR-99 and I-5 geometry (Caltrans postmile layer) | |
+| I-5 on Jan 16: CHP incidents (no closures) and PeMS northbound hourly speeds | |
 
 ## Where things are
 

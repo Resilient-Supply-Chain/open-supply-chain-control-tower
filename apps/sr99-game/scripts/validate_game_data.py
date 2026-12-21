@@ -146,6 +146,38 @@ for lm in SCEN["map"]["landmarks"]:
                    if word.lower() in m["Name"].lower() and 265 < float(m["Abs_PM"]) < 272})
     print(f"      {lm['name']:<14} game {lm['abs_pm']:<6}  PeMS: " + ("; ".join(f"{p} {n}" for p, n in hits[:3]) or "none"))
 
+print("\n== I-5 on January 16 (alternate route; debrief panel and I-5 ending wording)")
+i5 = SCEN["i5_status"]
+i5_meta = {r["ID"]: r for r in rows("station_metadata_i5.csv")}
+i5_hour = rows("station_hour_i5_stockton_sacramento_2023-01-16.csv")
+i5_chp = rows("chp_incidents_i5_stockton_sacramento_2023-01-16.csv")
+check("I-5 mainline sensors on the stretch", len({r["station"] for r in i5_hour}), i5["stations_mainline"])
+check("I-5 sensors with any real readings", len({r["station"] for r in i5_hour if float(r["pct_observed"]) > 0}),
+      i5["stations_reporting"])
+nb = [r for r in i5_hour if r["direction"] == "N"]
+by_station = {}
+for r in nb:
+    by_station.setdefault(r["station"], []).append(r)
+reliable = {k for k, v in by_station.items() if len(v) == 24 and min(float(x["pct_observed"]) for x in v) >= 50}
+check("reliable NB sensors (>= 50% observed every hour)", len(reliable), i5["stations_reliable_nb"])
+bad = []
+for h in i5["nb_hourly"]:
+    sp = sorted(float(r["avg_speed"]) for r in nb if r["station"] in reliable and int(r["timestamp"][11:13]) == h["hour"])
+    med = (sp[len(sp) // 2] if len(sp) % 2 else (sp[len(sp) // 2 - 1] + sp[len(sp) // 2]) / 2)
+    if abs(med - h["median_speed_mph"]) > 0.051 or abs(sp[0] - h["min_speed_mph"]) > 0.051 or len(sp) != h["stations"]:
+        bad.append(h["hour"])
+check("I-5 NB median and minimum speed every hour", bad, [])
+slow = min((r for r in nb if r["station"] in reliable), key=lambda r: float(r["avg_speed"]))
+check("slowest reliable NB reading (station)", int(slow["station"]), i5["slowest"]["station"])
+check("slowest reliable NB reading (mph)", round(float(slow["avg_speed"]), 1), i5["slowest"]["speed_mph"], 0.001)
+check("slowest reading postmile", round(float(i5_meta[slow["station"]]["Abs_PM"]), 3), i5["slowest"]["abs_pm"], 0.001)
+check("CHP incidents on I-5 that day", len(i5_chp), i5["chp_incidents"])
+check("CHP closures on I-5 that day", sum("CLOSURE" in r["description"] for r in i5_chp), i5["chp_closures"])
+check("I-5 flooding reports", [r["location"] for r in i5_chp if "FLOOD" in r["description"]],
+      [f["location"] for f in i5["flood_reports"]])
+for r in i5_chp:
+    print(f"      {r['timestamp'][11:16]} {r['description']:<32} {r['location']}")
+
 span = SCEN["map"]["closure_span"]
 print(f"\n== Closure span on the map: abs PM {span['begin_abs_pm']}-{span['end_abs_pm']}")
 print(f"\n{'ALL CHECKS PASSED' if not fails else f'{fails} CHECK(S) FAILED'}")

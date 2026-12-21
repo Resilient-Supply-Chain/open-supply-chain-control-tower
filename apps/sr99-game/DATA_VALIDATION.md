@@ -100,5 +100,5 @@ Already disclosed in the game, no change needed:
 | Truck speed and placement | 55 mph, worked back from the planned passage | `src/model/truck.ts` |
 | Staging area | Abs PM 250.0, Arch Rd area, south Stockton (reached by 15:11) | `truck.ts` |
 | Hold point for "Go ahead" | Abs PM 264.1 (Harney Ln) | `truck.ts` |
-| I-5 open | A what-if, on by default; not I-5's real status that day | Advanced settings |
+| I-5 open | On by default, matching the record (no CHP closures on I-5 that day; checked in `scripts/validate_game_data.py`). The "can't be confirmed" setting is a what-if | Advanced settings |
 | OACT evidence card | Illustrative; assumes it was ready by 7:30 am | Decide screen |

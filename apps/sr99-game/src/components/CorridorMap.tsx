@@ -16,6 +16,8 @@ export interface MapProps {
   truckOnI5?: boolean;
   truckStatus?: string;
   highlightI5?: boolean;
+  /** Mark I-5's slowest observed point on January 16 (debrief only). */
+  i5Evidence?: boolean;
   caption?: string;
   /** Zoomed inset of the closure area with labelled markers (default: when steps are shown). */
   showDetail?: boolean;
@@ -190,6 +192,7 @@ export function CorridorMap({
   truckOnI5 = false,
   truckStatus,
   highlightI5 = false,
+  i5Evidence = false,
   caption,
   showDetail = revealedStep >= 0,
   logNote = true,
@@ -338,6 +341,17 @@ export function CorridorMap({
           </g>
         )}
 
+        {i5Evidence && (() => {
+          const slow = SCENARIO.i5_status.slowest;
+          const [x, y] = proj.project(pointAtMeasure(map.i5, slow.abs_pm));
+          return (
+            <g className="i5-slow">
+              <title>{`I-5 northbound at ${slow.name.replace(/^5NB at /, '')}: ${slow.speed_mph} mph at ${slow.hour}:00, the slowest reliable I-5 reading that day`}</title>
+              <circle cx={x} cy={y} r={5} />
+              <text x={x - 9} y={y + 4} textAnchor="end">{`${Math.round(slow.speed_mph)} mph at ${slow.hour}:00`}</text>
+            </g>
+          );
+        })()}
         <text x={proj.project(map.i5.coordinates[Math.floor(map.i5.coordinates.length * 0.78)])[0] - 10}
           y={proj.project(map.i5.coordinates[Math.floor(map.i5.coordinates.length * 0.78)])[1]}
           className="shield" textAnchor="end">I-5</text>
@@ -360,6 +374,7 @@ export function CorridorMap({
       <ul className="map-legend" aria-label="Map legend">
         <li><i className="lg sr99" />SR-99</li>
         <li><i className="lg i5" />I-5 (alternate)</li>
+        {i5Evidence && <li><i className="lg dot i5-slow" />Slowest I-5 reading that day</li>}
         {closureState !== 'hidden' && (
           <li><i className={`lg closure ${closureState}`} />
             {closureState === 'locked' ? 'Northbound lanes closed' : 'Closure developing'}, Turner–Peltier Rd</li>
