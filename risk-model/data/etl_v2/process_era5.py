@@ -14,6 +14,10 @@ cell touching the county ("_cellmax"). IVT is also kept as an hourly county seri
 (interim/ivt_hourly_*.parquet) for AR duration.
 
 Usage: python process_era5.py 2022-12 2023-03     # PST months to produce
+
+Changelog
+2026-12-12: @haoheh - Initial version.
+2026-12-20: @haoheh - Clip tiny negative tp/ro/sro values (Earth Engine GRIB packing) to 0.
 """
 import sys
 
@@ -61,9 +65,11 @@ def daily_grid(ds: xr.Dataset, ym: str) -> dict[str, xr.DataArray]:
         g = g.where(n == 24)                      # only complete 24-hour PST days
         return g.reindex(pst=days)
 
-    out["precip_mm"] = agg(ds["tp"] * 1000, True, "sum")
-    out["runoff_mm"] = agg(ds["ro"] * 1000, True, "sum")
-    out["surface_runoff_mm"] = agg(ds["sro"] * 1000, True, "sum")
+    # Clip tiny negative accumulations (down to -2e-9 m) left by GRIB packing in the Earth Engine
+    # copy; the CDS files already store these as 0, so clipping keeps both sources identical.
+    out["precip_mm"] = agg(ds["tp"].clip(min=0) * 1000, True, "sum")
+    out["runoff_mm"] = agg(ds["ro"].clip(min=0) * 1000, True, "sum")
+    out["surface_runoff_mm"] = agg(ds["sro"].clip(min=0) * 1000, True, "sum")
     out["wind_gust_max_mph"] = agg(ds["fg10"] * MS_TO_MPH, True, "max")
     wind = np.sqrt(ds["u10"] ** 2 + ds["v10"] ** 2) * MS_TO_MPH
     out["wind_speed_max_mph"] = agg(wind, False, "max")

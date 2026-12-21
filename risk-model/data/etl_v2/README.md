@@ -1,10 +1,10 @@
 # Dataset X v2: weather ETL
 
 Owner: Hao He
-Last Updated: 2026-12-13
-Status: Validation window built (Dec 2022 – Mar 2023); full 2018-09 – 2025-12 pull paused
+Last Updated: 2026-12-20
+Status: Full range built (Oct 2018 – Dec 2025, weather only); validation window Dec 2022 – Mar 2023
 
-This folder rebuilds the county-day weather features (Dataset X) for the outage risk model. It fixes the issues in the Dec 8, 2026 training-data audit. The old file `../features/california_risk_model_data_dec2022_mar2023.csv` (v1) is left unchanged because the dashboard and the SR-99 game read it. The new output is `../features/dataset_x_v2_202212_202303.parquet` (and `.csv`).
+This folder rebuilds the county-day weather features (Dataset X) for the outage risk model. It fixes the issues in the Dec 8, 2026 training-data audit. The old file `../features/california_risk_model_data_dec2022_mar2023.csv` (v1) is left unchanged because the dashboard and the SR-99 game read it. The new outputs are `../features/dataset_x_v2_202212_202303.parquet` (and `.csv`), the validation window, and `dataset_x_v2_2018-10_2025-12.parquet`, the full range (19.8 MB, kept out of git; see Full range below).
 
 ## What changed from v1
 
@@ -36,7 +36,7 @@ To join outage labels, convert their timestamps to PST the same way. EAGLE-I tim
 
 ## Data dictionary
 
-Source for every field: ERA5 hourly single levels, 0.25°, Copernicus Climate Data Store. Grain: one row per county (58) per PST day.
+Source for every field: ERA5 hourly single levels, 0.25°. The validation months (Nov 2022 – Mar 2023) come from the Copernicus Climate Data Store; the other months come from the same data through Google Earth Engine (`ECMWF/ERA5/HOURLY`), with seven hours on three dates filled from Google's ARCO-ERA5 copy (see Full range). Grain: one row per county (58) per PST day.
 
 | Column | Unit | Definition |
 |---|---|---|
@@ -73,7 +73,26 @@ Source for every field: ERA5 hourly single levels, 0.25°, Copernicus Climate Da
 - Every ERA5 month file has every hour (for example, 744 hours in March 2023) with no missing values.
 - County weights match Census land areas: San Francisco 123 km² vs 121; Los Angeles 10,668 vs 10,516; San Bernardino 52,454 vs 51,976.
 - San Francisco, Dec 31, 2022: v1 9.9 mm; v2 75.2 mm county mean, 83.3 mm wettest cell; downtown SF station about 139 mm. The remaining gap to the station is expected, because ERA5 averages rain over about 25 km grid cells.
-- Not done yet: automated tests, a full v1 vs v2 comparison, and station spot checks for other storms (GHCN / PRISM).
+- v1 vs v2 comparison and NOAA GHCN station checks (6 stations) done on Dec 20, 2026, in a report shared with Lena. Not done yet: automated tests and PRISM checks.
+
+## Full range (Oct 1, 2018 – Dec 31, 2025)
+
+Built Dec 20, 2026: `dataset_x_v2_2018-10_2025-12.parquet`, 153,642 rows (58 counties × 2,649 PST days), same 26 columns as the validation file. September 2018 is spin-up only and is not in the file (audit section 3.0). Weather only: hydrology and static features are left out for now.
+
+Download: the Copernicus queue ran our requests one at a time, about 2.4 hours per month (8–9 days for the range). The same ERA5 data comes through Google Earth Engine in about 10 minutes, because Earth Engine cuts the California grid out on its side.
+
+- Earth Engine vs Copernicus: same grid and timestamps, no time shift. Jan 1–3, 2023 within 0.005% for every variable; all of Feb 2023 within 0.012%.
+- Earth Engine has blank `tp`, `ro`, `sro` and `fg10` for 00–06 UTC on May 1, 2022, Aug 1, 2022 and Feb 1, 2024. `fetch_era5_gee.py` fills exactly those 84 hour-variable slices from ARCO-ERA5 (matched Copernicus within 0.005%) and lists them in each file's `arco_filled` attribute.
+- Earth Engine stores some zero-rain hours as tiny negatives (down to −2 × 10⁻⁹ m); `process_era5.py` clips rain and runoff at 0, as the Copernicus files already are.
+
+Checks on the full file:
+- No duplicate or missing county-days, no 999 values, no negative values outside the temperature columns. Blanks only in `dry_gap_days` (53 censored rows) and `runoff_ratio` (days with < 1 mm rain).
+- `precip_72h_mm`, `wet_days_10`, `ar_count_7d`, `ar_count_14d` and the API recursion recompute to 100% over the continuous series.
+- The Dec 2022 – Mar 2023 rows match the validation file; the largest differences are on Mar 31, 2023 (0.0003 mm rain, 0.016 kg/m/s IVT), whose early hours now come from Earth Engine.
+- Statewide mean county rain by water year: WY2019 946 mm, WY2020 491, WY2021 347, WY2022 548, WY2023 1,022, WY2024 746, WY2025 681.
+- NOAA GHCN-Daily, Oct 2018 – Dec 2025, daily correlation with the county mean: San Francisco 0.89, Sacramento 0.90, Los Angeles 0.93, Fresno 0.83, San Diego 0.82. San Francisco averages 552 mm/yr vs 544 at the station; counties that reach into foothills or mountains (Sacramento, Fresno, San Diego) run above their airport stations.
+
+Where the file lives: it is not committed, because large data stays out of git (audit section 3.1). Rebuild it with the commands below, or ask Hao for the file until it has a shared home (GitHub Release, Git LFS or cloud storage).
 
 ## Known limitations and open questions
 
@@ -83,6 +102,19 @@ Source for every field: ERA5 hourly single levels, 0.25°, Copernicus Climate Da
 - Four months is one storm season (a very wet one), so it supports a pilot baseline, not cross-year claims.
 
 ## How to run
+
+Full range through Earth Engine (needs Earth Engine access on a Cloud project and a one-time `earthengine authenticate`):
+
+```bash
+.venv/bin/python fetch_climatology.py                                   # still from Copernicus (one request)
+.venv/bin/python fetch_era5_gee.py 2018-09 2026-01 --project oact-era5  # ~10 minutes; last month = day 1 only
+.venv/bin/python process_era5.py 2018-09 2025-12
+.venv/bin/python build_features.py --keep-from 2018-10-01 --out dataset_x_v2_2018-10_2025-12.parquet
+```
+
+`fetch_era5_arco.py` downloads the same data from Google's public ARCO-ERA5 bucket with no account, but it has to download the whole globe each hour (about 1.4 TB for the full range), so it is only used to fill Earth Engine's blank hours.
+
+Validation window through Copernicus:
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -105,7 +137,9 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 |---|---|
 | `config.py` | Paths, date span, ERA5 variable list, thresholds |
 | `counties.py` | Census 2023 county boundaries (downloaded on first run) and grid-cell area weights |
-| `fetch_era5.py` | Download hourly ERA5, one file per UTC month |
+| `fetch_era5.py` | Download hourly ERA5 from Copernicus CDS, one file per UTC month |
+| `fetch_era5_gee.py` | Same output through Google Earth Engine (used for the full range) |
+| `fetch_era5_arco.py` | Same output from Google's public ARCO-ERA5 bucket; used to fill Earth Engine's blank hours |
 | `fetch_climatology.py` | Download ERA5 monthly means 1991–2020 and build the county temperature baseline |
 | `process_era5.py` | Hourly grid → daily county values on PST days, plus hourly county IVT |
 | `build_features.py` | Rolling and event features on one continuous series per county |
@@ -113,3 +147,4 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ## Changelog
 
 - 2026-12-13: Initial version (Hao He). Validation window Dec 2022 – Mar 2023 built and committed.
+- 2026-12-20: Full range Oct 2018 – Dec 2025 built through Google Earth Engine, with ARCO-ERA5 filling blank hours; negative-rain clip in `process_era5.py` (Hao He).
